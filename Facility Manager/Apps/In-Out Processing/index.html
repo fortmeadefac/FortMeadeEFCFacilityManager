@@ -85,6 +85,15 @@ button:disabled { opacity: .45; cursor: default; }
 .io-message { min-height: 20px; margin: 10px 0 0; font-size: 14px; font-weight: bold; color: #8a1f1f; }
 .io-message.good { color: #26834a; }
 #ioMessage { margin: 0 0 8px; min-height: 0; }
+.tab-needs { background: #ffe9a8; }
+.io-needs-banner { display: block; width: 100%; text-align: left; background: #fff4d6; border: 2px solid #e0b040; color: #5a3d00; border-radius: 12px; padding: 12px 14px; font: inherit; font-size: 15px; font-weight: bold; margin: 0 0 14px; cursor: pointer; }
+.io-needs-banner span { display: block; font-weight: normal; font-size: 13px; margin-top: 2px; }
+.io-card.needs { border: 2px dashed #e0b040; }
+.io-pill.staff { background: #fff4d6; border-color: #e0b040; color: #5a3d00; }
+.io-pill.inactive { background: #c43d3d; border-color: #c43d3d; color: #fff; }
+.io-missing { color: #8a3f05; font-size: 14px; font-weight: bold; margin-top: 8px; }
+.io-match { background: #f7f9fb; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 10px; margin-top: 10px; font-size: 14px; }
+.io-subhead { font-size: 15px; margin: 18px 0 8px; color: #475569; }
 .io-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 @media (max-width: 700px) {
     .io-summary { grid-template-columns: 1fr 1fr; }
@@ -158,11 +167,14 @@ body.efc-locked>:not(#efcGate){display:none!important}
 </table></div>
 </div>
 
+<button type="button" class="io-needs-banner" id="ioNeedsBanner" onclick="setTab('NEEDS');document.getElementById('ioTabs').scrollIntoView();" style="display:none"></button>
+
 <button type="button" class="add-button" id="ioAddButton" onclick="openForm(null)" style="display:none">+ Add member</button>
 
 <div class="io-form" id="ioForm" style="display:none">
 <h2 class="io-heading" id="ioFormTitle">Add member</h2>
 <p class="io-sub"><span class="req">*</span> Required</p>
+<p class="io-sub" id="ioFormStaffNote" style="display:none">From the staff list. Incoming date is optional: leave it blank if they are already here.</p>
 <div class="form-grid">
 <div class="form-group"><label for="fRank">Rank <span class="req">*</span></label><input id="fRank" type="text" maxlength="12" autocomplete="off" placeholder="A1C"></div>
 <div class="form-group"><label for="fName">Name <span class="req">*</span></label><input id="fName" type="text" maxlength="80" autocomplete="off" placeholder="Last, First"></div>
@@ -170,7 +182,7 @@ body.efc-locked>:not(#efcGate){display:none!important}
 <div class="form-group"><label for="fArea">Work area <span class="req">*</span></label><select id="fArea"><option value="">Choose</option><option>FAC</option><option>EFC AM</option><option>EFC PM</option></select></div>
 <div class="form-group"><label for="fType">Member type</label><select id="fType"><option value="">Not set</option><option>Augmentee</option><option>EFC Staff</option><option>Other</option></select></div>
 <div class="form-group"><label for="fUnit">Unit</label><input id="fUnit" type="text" maxlength="60" autocomplete="off" placeholder="Optional"></div>
-<div class="form-group"><label for="fIncoming">Incoming date <span class="req">*</span></label><input id="fIncoming" type="date"></div>
+<div class="form-group"><label for="fIncoming">Incoming date <span class="req" id="fIncomingReq">*</span></label><input id="fIncoming" type="date"></div>
 <div class="form-group"><label for="fOutbound">Outbound date</label><input id="fOutbound" type="date"><div class="form-help">Their last day is the day before.</div></div>
 <div class="form-group"><label for="fIndoc1">Indoc Day 1</label><input id="fIndoc1" type="date"></div>
 <div class="form-group"><label for="fIndoc2">Indoc Day 2</label><input id="fIndoc2" type="date"></div>
@@ -182,6 +194,7 @@ body.efc-locked>:not(#efcGate){display:none!important}
 </div>
 
 <div id="ioTabs">
+<button type="button" class="tab tab-needs" id="tabNEEDS" onclick="setTab('NEEDS')" style="display:none">Needs details</button>
 <button type="button" class="tab tab-in" id="tabINCOMING" onclick="setTab('INCOMING')">Incoming</button>
 <button type="button" class="tab tab-indoc" id="tabINDOC" onclick="setTab('INDOC')">Indoc</button>
 <button type="button" class="tab tab-out" id="tabOUTBOUND" onclick="setTab('OUTBOUND')">Outbound</button>
@@ -204,6 +217,9 @@ var ioToken = "";
 var ioOffline = false;
 var ioRecords = [];
 var ioMinimums = {};
+var ioStaffToAdd = [];
+var ioArchivedStaff = [];
+var ioFormStaffId = "";
 var ioMe = { canEdit: false, admin: false };
 var ioToday = "";
 var ioTab = "INCOMING";
@@ -272,6 +288,7 @@ function listFor(tab) {
     var rows = live(), out = [], i, r, st;
     for (i = 0; i < rows.length; i++) {
         r = rows[i];
+        if (L.needsDetails(r)) { if (tab === "NEEDS") out.push(r); continue; }
         st = L.statusOf(r, ioToday);
         if (tab === "INCOMING" && st === "INCOMING") out.push(r);
         else if (tab === "INDOC" && st !== "DEPARTED" && L.nextIndoc(r, ioToday)) out.push(r);
@@ -291,6 +308,24 @@ function listFor(tab) {
     return out;
 }
 function setTab(tab) { ioTab = tab; renderAll(); }
+/* Needs details = people from the staff list with no member record yet (virtual, nothing
+   saved) plus saved records missing sex or work area (e.g. restored "not tracked" rows). */
+function needsList() {
+    var out = [], i;
+    for (i = 0; i < ioStaffToAdd.length; i++) {
+        var v = ioStaffToAdd[i];
+        out.push({ virtual: true, staffId: v.staffId, rank: v.rank || "", name: v.name, role: v.role || "", possibleMatchId: v.possibleMatchId || "", sex: "", area: "" });
+    }
+    var saved = listFor("NEEDS");
+    for (i = 0; i < saved.length; i++) out.push(saved[i]);
+    out.sort(byName);
+    return out;
+}
+function findRecord(id) {
+    var i;
+    for (i = 0; i < ioRecords.length; i++) if (ioRecords[i].id === id) return ioRecords[i];
+    return null;
+}
 function showStaffing() { $("ioStaffing").scrollIntoView(); }
 
 /* ---------- summary ---------- */
@@ -316,6 +351,17 @@ function renderSummary(staff) {
     $("numSHORT").textContent = String(shortNow);
     $("statSHORT").className = "io-stat " + (shortNow ? "late" : "good");
     $("subSHORT").textContent = shortNow ? (shortNow === 1 ? "1 area and sex is short" : shortNow + " area and sex groups short") : (nextShort ? "Next shortage " + shortDate(nextShort) : "All areas covered");
+    var needs = needsList().length;
+    var banner = $("ioNeedsBanner");
+    clear(banner);
+    banner.style.display = needs ? "" : "none";
+    if (needs) {
+        banner.appendChild(document.createTextNode(needs + (needs === 1 ? " staff member needs" : " staff members need") + " details"));
+        banner.appendChild(el("span", "", "Added from the staff list. Set sex and work area so they count toward staffing."));
+    }
+    $("tabNEEDS").style.display = needs || ioTab === "NEEDS" || ioArchivedStaff.length ? "" : "none";
+    $("tabNEEDS").textContent = "Needs details (" + needs + ")";
+    $("tabNEEDS").className = "tab tab-needs" + (ioTab === "NEEDS" ? " active" : "");
     var tabs = ["INCOMING", "INDOC", "OUTBOUND", "ONSTATION", "DEPARTED"];
     var names = { INCOMING: "Incoming", INDOC: "Indoc", OUTBOUND: "Outbound", ONSTATION: "On Station", DEPARTED: "Departed" };
     for (i = 0; i < tabs.length; i++) {
@@ -390,16 +436,21 @@ function renderList() {
     var root = $("ioList");
     clear(root);
     var q = String($("ioSearch").value || "").toLowerCase();
-    var rows = listFor(ioTab), shown = 0, i;
+    var rows = ioTab === "NEEDS" ? needsList() : listFor(ioTab), shown = 0, i;
     for (i = 0; i < rows.length; i++) {
         var r = rows[i];
-        var blob = (r.rank + " " + r.name + " " + r.area + " " + r.unit + " " + r.sex + " " + r.memberType).toLowerCase();
+        var blob = (r.rank + " " + r.name + " " + (r.area || "") + " " + (r.unit || "") + " " + (r.sex || "") + " " + (r.memberType || "") + " " + (r.role || "")).toLowerCase();
         if (q && blob.indexOf(q) === -1) continue;
-        root.appendChild(renderCard(r));
+        root.appendChild(ioTab === "NEEDS" ? renderNeedsCard(r) : renderCard(r));
+        shown++;
+    }
+    if (ioTab === "NEEDS" && ioMe.admin && ioArchivedStaff.length) {
+        root.appendChild(el("h3", "io-subhead", "Not tracked (" + ioArchivedStaff.length + ")"));
+        for (i = 0; i < ioArchivedStaff.length; i++) root.appendChild(renderArchivedStaff(ioArchivedStaff[i]));
         shown++;
     }
     if (!shown) {
-        var msg = { INCOMING: "No one incoming.", INDOC: "No indoc dates coming up.", OUTBOUND: "No outbound dates set.", ONSTATION: "No one on station.", DEPARTED: "No departures yet." };
+        var msg = { NEEDS: "Everyone from the staff list has details.", INCOMING: "No one incoming.", INDOC: "No indoc dates coming up.", OUTBOUND: "No outbound dates set.", ONSTATION: "No one on station.", DEPARTED: "No departures yet." };
         root.appendChild(el("div", "io-empty", q ? "No members match your search." : msg[ioTab]));
     }
 }
@@ -416,6 +467,7 @@ function renderCard(r) {
     title.appendChild(el("span", "io-pill area", r.area));
     title.appendChild(el("span", "io-pill", r.sex));
     if (r.memberType) title.appendChild(el("span", "io-pill", r.memberType));
+    if (r.staffId && r.staffActive === false && st !== "DEPARTED") title.appendChild(el("span", "io-pill inactive", "Staff login inactive"));
     card.appendChild(title);
 
     var key = el("div", "io-key");
@@ -449,6 +501,46 @@ function renderCard(r) {
     }
     return card;
 }
+function renderNeedsCard(r) {
+    var card = el("div", "io-card needs");
+    var title = el("div", "io-name", (r.rank ? r.rank + " " : "") + r.name);
+    if (r.virtual || r.staffId) title.appendChild(el("span", "io-pill staff", "From staff list"));
+    if (r.role) title.appendChild(el("span", "io-pill", r.role + " role"));
+    if (r.area) title.appendChild(el("span", "io-pill area", r.area));
+    if (r.sex) title.appendChild(el("span", "io-pill", r.sex));
+    card.appendChild(title);
+    var miss = [];
+    if (!r.rank) miss.push("rank");
+    if (!r.sex) miss.push("sex");
+    if (!r.area) miss.push("work area");
+    card.appendChild(el("div", "io-missing", "Needs " + miss.join(", ") + ". Not counted in staffing yet."));
+    var match = r.possibleMatchId ? findRecord(r.possibleMatchId) : null;
+    if (match && ioMe.canEdit && !ioOffline) {
+        var box = el("div", "io-match", "Already entered as " + (match.rank ? match.rank + " " : "") + match.name + " (" + match.area + ")? Link them so they are not added twice.");
+        box.appendChild(el("br"));
+        box.appendChild(actionButton("Link to " + match.name, "primary", function () { linkStaff(match, r); }));
+        card.appendChild(box);
+    }
+    if (ioMe.canEdit && !ioOffline) {
+        var actions = el("div", "io-actions");
+        actions.appendChild(actionButton("Add details", match ? "" : "primary", function () { openForm(r.virtual ? null : r, r.virtual ? r : null); }));
+        if (r.virtual && ioMe.admin) actions.appendChild(actionButton("Don't track", "danger", function () { dismissStaff(r); }));
+        if (!r.virtual && ioMe.admin) actions.appendChild(actionButton("Archive", "danger", function () { archive(r); }));
+        card.appendChild(actions);
+    }
+    return card;
+}
+function renderArchivedStaff(a) {
+    var card = el("div", "io-card");
+    card.appendChild(el("div", "io-name", (a.rank ? a.rank + " " : "") + a.name));
+    card.appendChild(el("div", "io-meta", "On the staff list but not tracked here."));
+    if (!ioOffline) {
+        var actions = el("div", "io-actions");
+        actions.appendChild(actionButton("Restore", "", function () { restore(a); }));
+        card.appendChild(actions);
+    }
+    return card;
+}
 function actionButton(text, kind, onclick) {
     var b = el("button", "button" + (kind ? " " + kind : ""), text);
     b.type = "button";
@@ -465,11 +557,16 @@ function renderAll() {
 }
 
 /* ---------- member form ---------- */
-function openForm(r) {
+function openForm(r, fromStaff) {
     ioEditing = r;
-    $("ioFormTitle").textContent = r ? "Edit " + (r.rank ? r.rank + " " : "") + r.name : "Add member";
-    $("fRank").value = r ? r.rank : "";
-    $("fName").value = r ? r.name : "";
+    ioFormStaffId = fromStaff ? fromStaff.staffId : "";
+    var linked = !!ioFormStaffId || !!(r && r.staffId);
+    var who = r || fromStaff;
+    $("ioFormTitle").textContent = r ? "Edit " + (r.rank ? r.rank + " " : "") + r.name : (fromStaff ? "Add details: " + (fromStaff.rank ? fromStaff.rank + " " : "") + fromStaff.name : "Add member");
+    $("ioFormStaffNote").style.display = linked ? "" : "none";
+    $("fIncomingReq").style.display = linked ? "none" : "";
+    $("fRank").value = who ? who.rank : "";
+    $("fName").value = who ? who.name : "";
     $("fSex").value = r ? r.sex : "";
     $("fArea").value = r ? r.area : "";
     $("fType").value = r ? r.memberType : "";
@@ -484,7 +581,7 @@ function openForm(r) {
     $("ioAddButton").style.display = "none";
     $("ioForm").scrollIntoView();
 }
-function closeForm() { ioEditing = null; $("ioForm").style.display = "none"; renderAll(); }
+function closeForm() { ioEditing = null; ioFormStaffId = ""; $("ioForm").style.display = "none"; renderAll(); }
 function saveForm() {
     if (ioBusy) return;
     var p = {
@@ -495,23 +592,27 @@ function saveForm() {
         outboundDate: $("fOutbound").value, notes: $("fNotes").value
     };
     if (ioEditing) { p.id = ioEditing.id; p.expectedUpdatedAt = ioEditing.updatedAt; }
+    else if (ioFormStaffId) p.staffId = ioFormStaffId;
+    var linked = !!ioFormStaffId || !!(ioEditing && ioEditing.staffId);
     var missing = [];
     if (!String(p.rank).replace(/\s/g, "")) missing.push("rank");
     if (String(p.name).replace(/\s/g, "").length < 2) missing.push("name");
     if (!p.sex) missing.push("sex");
     if (!p.area) missing.push("work area");
-    if (!p.incomingDate) missing.push("incoming date");
+    if (!p.incomingDate && !linked) missing.push("incoming date");
     if (missing.length) { setMessage("ioFormMessage", "Enter the " + missing.join(", ") + "."); return; }
     if (p.indocDay2 && !p.indocDay1) { setMessage("ioFormMessage", "Enter Indoc Day 1 before Day 2."); return; }
     if (p.indocDay1 && p.indocDay2 && p.indocDay2 < p.indocDay1) { setMessage("ioFormMessage", "Indoc Day 2 cannot be before Day 1."); return; }
-    if (p.outboundDate && p.outboundDate <= p.incomingDate) { setMessage("ioFormMessage", "Outbound date must be after the incoming date."); return; }
+    if (p.outboundDate && p.incomingDate && p.outboundDate <= p.incomingDate) { setMessage("ioFormMessage", "Outbound date must be after the incoming date."); return; }
     ioBusy = true;
     $("ioSave").disabled = true;
     setMessage("ioFormMessage", "Saving…", true);
     post(p).then(function (data) {
         if (!data.success) { setMessage("ioFormMessage", data.message || "Could not save."); return; }
         upsert(data.record);
+        dropStaffToAdd(data.record.staffId);
         ioEditing = null;
+        ioFormStaffId = "";
         $("ioForm").style.display = "none";
         var st = L.statusOf(data.record, ioToday);
         ioTab = st === "INCOMING" ? "INCOMING" : (st === "DEPARTED" ? "DEPARTED" : "ONSTATION");
@@ -520,6 +621,54 @@ function saveForm() {
         if (error && error.authFailed) return;
         setMessage("ioFormMessage", "Not saved: " + error.message);
     }).then(function () { ioBusy = false; $("ioSave").disabled = false; renderAll(); });
+}
+function dropStaffToAdd(staffId) {
+    if (!staffId) return;
+    var keep = [], i;
+    for (i = 0; i < ioStaffToAdd.length; i++) if (ioStaffToAdd[i].staffId !== staffId) keep.push(ioStaffToAdd[i]);
+    ioStaffToAdd = keep;
+}
+function linkStaff(record, v) {
+    if (ioBusy) return;
+    ioBusy = true;
+    post({ action: "inoutLinkStaff", id: record.id, staffId: v.staffId }).then(function (data) {
+        if (!data.success) { setMessage("ioMessage", data.message || "Could not link."); return; }
+        upsert(data.record);
+        dropStaffToAdd(v.staffId);
+        setMessage("ioMessage", "Linked " + data.record.name + " to the staff list.", true);
+    }).catch(function (error) {
+        if (error && error.authFailed) return;
+        setMessage("ioMessage", "Not linked: " + error.message);
+    }).then(function () { ioBusy = false; renderAll(); });
+}
+function dismissStaff(v) {
+    if (ioBusy) return;
+    if (!window.confirm("Stop tracking " + v.name + "? They will not count toward staffing. You can restore them later from Needs details.")) return;
+    ioBusy = true;
+    post({ action: "inoutDismissStaff", staffId: v.staffId }).then(function (data) {
+        if (!data.success) { setMessage("ioMessage", data.message || "Could not update."); return; }
+        dropStaffToAdd(v.staffId);
+        ioArchivedStaff.push({ id: data.record.id, rank: data.record.rank, name: data.record.name, staffId: v.staffId });
+        setMessage("ioMessage", v.name + " is not tracked.", true);
+    }).catch(function (error) {
+        if (error && error.authFailed) return;
+        setMessage("ioMessage", "Not saved: " + error.message);
+    }).then(function () { ioBusy = false; renderAll(); });
+}
+function restore(a) {
+    if (ioBusy) return;
+    ioBusy = true;
+    post({ action: "inoutArchive", id: a.id, archived: false }).then(function (data) {
+        if (!data.success) { setMessage("ioMessage", data.message || "Could not restore."); return; }
+        upsert(data.record);
+        var keep = [], i;
+        for (i = 0; i < ioArchivedStaff.length; i++) if (ioArchivedStaff[i].id !== a.id) keep.push(ioArchivedStaff[i]);
+        ioArchivedStaff = keep;
+        setMessage("ioMessage", "Restored " + a.name + ".", true);
+    }).catch(function (error) {
+        if (error && error.authFailed) return;
+        setMessage("ioMessage", "Not restored: " + error.message);
+    }).then(function () { ioBusy = false; renderAll(); });
 }
 function upsert(record) {
     var i;
@@ -658,6 +807,8 @@ function loadList() {
         }
         ioRecords = data.records || [];
         ioMinimums = data.minimums || {};
+        ioStaffToAdd = data.staffToAdd || [];
+        ioArchivedStaff = data.archivedStaff || [];
         ioMe = data.me || { canEdit: false, admin: false };
         if (data.today) ioToday = data.today;
         setStatus("synced", "Synced with Google Sheets");
