@@ -5,6 +5,9 @@
  *  - A member counts toward their work area from the incoming date through the
  *    day BEFORE the outbound date. No outbound date = stays counted.
  *  - Indoc days count as present (they have arrived).
+ *  - Staff added from the staff list may have no incoming date: they count as
+ *    already here. Anyone without sex or work area is "needs details" and is
+ *    left out of every list except Needs details, and out of staffing counts.
  *  - Status (first match wins):
  *      Departed      outbound date is today or earlier
  *      Incoming      today is before the incoming date
@@ -38,9 +41,14 @@
         if (x === null || y === null) return null;
         return Math.round((y - x) / 86400000);
     }
+    function needsDetails(r) { return !r || !r.sex || !r.area; }
+    function arrived(r, day) {
+        if (ok(r.incomingDate)) return day >= r.incomingDate;
+        return !!r.staffId;
+    }
     function present(r, day) {
-        if (!r || r.archived || !ok(r.incomingDate)) return false;
-        if (day < r.incomingDate) return false;
+        if (!r || r.archived || needsDetails(r)) return false;
+        if (!arrived(r, day)) return false;
         if (ok(r.outboundDate) && day >= r.outboundDate) return false;
         return true;
     }
@@ -51,7 +59,7 @@
     }
     function statusOf(r, today) {
         if (ok(r.outboundDate) && r.outboundDate <= today) return "DEPARTED";
-        if (!ok(r.incomingDate) || today < r.incomingDate) return "INCOMING";
+        if (!arrived(r, today)) return "INCOMING";
         if (nextIndoc(r, today)) return "INDOC";
         if (ok(r.outboundDate) && daysBetween(today, r.outboundDate) <= SOON_DAYS) return "LEAVING";
         return "ONSTATION";
@@ -98,7 +106,7 @@
     }
     return {
         SOON_DAYS: SOON_DAYS, AREAS: AREAS, SEXES: SEXES, WINDOWS: WINDOWS,
-        ok: ok, addDays: addDays, daysBetween: daysBetween,
+        ok: ok, addDays: addDays, daysBetween: daysBetween, needsDetails: needsDetails,
         present: present, nextIndoc: nextIndoc, statusOf: statusOf,
         count: count, staffing: staffing
     };
