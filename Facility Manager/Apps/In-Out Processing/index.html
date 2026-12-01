@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Member Tracking</title>
+<style>
+* { box-sizing: border-box; }
+body { font-family: Arial, sans-serif; background: #f4f4f4; margin: 0; padding: 20px; color: #172033; }
+.header { text-align: center; }
+h1 { margin-bottom: 5px; }
+.date { color: #666; }
+.sync-status { text-align: center; margin-top: 8px; font-size: 13px; font-weight: bold; }
+.synced { color: #26834a; }
+.syncing { color: #a77e00; }
+.offline { color: #c43d3d; }
+.io-wrap { max-width: 900px; margin: 20px auto; }
+.io-hint { background: #fff8e8; border: 1px solid #e0c36a; border-radius: 12px; padding: 12px 14px; font-size: 14px; line-height: 1.4; color: #5a3d00; margin: 0 0 14px; }
+.io-summary { display: grid; grid-template-columns: repeat(4, 1fr); grid-gap: 10px; margin-bottom: 14px; }
+.io-stat { background: #fff; border: 2px solid transparent; border-radius: 15px; padding: 14px 12px; box-shadow: 0 2px 8px rgba(0,0,0,.08); text-align: left; font: inherit; color: inherit; cursor: pointer; width: 100%; }
+.io-stat.active { border-color: #0b1f33; }
+.io-stat-num { display: block; font-size: 30px; font-weight: bold; line-height: 1.1; }
+.io-stat-label { display: block; font-size: 14px; font-weight: bold; margin-top: 2px; }
+.io-stat-sub { display: block; font-size: 12px; color: #555; margin-top: 4px; min-height: 15px; }
+.io-stat.in .io-stat-num { color: #2a6f9b; }
+.io-stat.indoc .io-stat-num { color: #6b3fa0; }
+.io-stat.out .io-stat-num { color: #c25a06; }
+.io-stat.late .io-stat-num { color: #c43d3d; }
+.io-stat.good .io-stat-num { color: #26834a; }
+.io-panel, .io-card, .io-form, .io-empty { background: #fff; border-radius: 15px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.08); margin-bottom: 12px; }
+.io-card.short { border: 2px solid #c43d3d; }
+.io-empty { color: #666; }
+.io-heading { font-size: 18px; margin: 0 0 4px; }
+.io-sub { color: #555; font-size: 13px; margin: 0 0 10px; }
+.io-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.io-table th { text-align: left; font-size: 12px; color: #475569; text-transform: uppercase; letter-spacing: .03em; padding: 8px 6px; border-bottom: 2px solid #e2e8f0; }
+.io-table td { padding: 9px 6px; border-bottom: 1px solid #eef0f3; vertical-align: top; }
+.io-table td.num { font-weight: bold; }
+.io-table td.bad { background: #fdecec; color: #8a1f1f; }
+.io-table td.warn { background: #fff6dc; color: #6b4b00; }
+.io-count { font-size: 20px; font-weight: bold; }
+.io-min { color: #64748b; font-size: 13px; }
+.io-flag { display: inline-block; margin-top: 4px; font-size: 12px; font-weight: bold; color: #fff; background: #c43d3d; border-radius: 999px; padding: 2px 8px; width: auto; }
+.io-okay { display: block; margin-top: 3px; font-size: 12px; font-weight: bold; color: #1f6b3a; }
+.tab { border: 2px solid transparent; padding: 10px 16px; border-radius: 20px; font-size: 14px; font-weight: bold; cursor: pointer; margin: 0 8px 8px 0; background: #e2e8f0; color: #172033; }
+.tab-in { background: #b8dff5; }
+.tab-indoc { background: #d5c4eb; }
+.tab-out { background: #fbd5b5; }
+.tab-on { background: #c9ebd3; }
+.tab.active { border-color: #333; box-shadow: 0 2px 5px rgba(0,0,0,.25); }
+.io-search { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 16px; margin: 4px 0 12px; }
+.io-name { font-size: 20px; font-weight: bold; }
+.io-pill { display: inline-block; background: #edf5fb; color: #0b1f33; border: 1px solid #c7d5e2; font-size: 12px; font-weight: bold; border-radius: 999px; padding: 2px 8px; margin: 0 0 0 6px; vertical-align: middle; }
+.io-pill.area { background: #0b1f33; color: #fff; border-color: #0b1f33; }
+.io-badge { display: inline-block; font-size: 12px; font-weight: bold; border-radius: 999px; padding: 3px 9px; margin: 0 6px 0 0; vertical-align: middle; }
+.io-badge.INCOMING { background: #dbeefa; color: #164e73; }
+.io-badge.INDOC { background: #ece2f7; color: #4b2a78; }
+.io-badge.ONSTATION { background: #e3f4e8; color: #1f6b3a; }
+.io-badge.LEAVING { background: #fde3cf; color: #8a3f05; }
+.io-badge.DEPARTED { background: #eceff3; color: #475569; }
+.io-key { font-size: 16px; margin-top: 8px; }
+.io-dates { margin-top: 8px; font-size: 14px; }
+.io-dates span { display: inline-block; margin: 0 14px 4px 0; }
+.io-dates b { color: #475569; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; margin-right: 4px; }
+.io-meta { color: #555; font-size: 14px; margin-top: 4px; }
+.io-notes { color: #333; font-size: 14px; margin-top: 6px; white-space: pre-wrap; }
+.io-actions { margin-top: 6px; }
+.button { min-height: 44px; border: 1px solid #ccc; background: #fff; border-radius: 12px; padding: 10px 14px; font-size: 15px; font-weight: bold; cursor: pointer; margin: 8px 8px 0 0; color: #172033; }
+.button.primary { background: #333; color: #fff; border-color: #333; }
+.button.danger { color: #8a1f1f; border-color: #e3b4b4; }
+.add-button { width: 100%; border: none; border-radius: 12px; padding: 15px; font-size: 17px; cursor: pointer; margin: 0 0 14px; background: #333; color: #fff; }
+button:disabled { opacity: .45; cursor: default; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 0 14px; }
+.min-grid { display: grid; grid-template-columns: 1.2fr 1fr 1fr; grid-gap: 8px 14px; align-items: center; }
+.min-grid .min-area { font-weight: bold; }
+.min-grid .min-head { font-size: 12px; color: #475569; font-weight: bold; text-transform: uppercase; }
+.min-grid input { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 16px; }
+.form-group { margin-bottom: 14px; }
+.form-group.full { grid-column: 1 / -1; }
+.form-group label { display: block; margin-bottom: 6px; font-weight: bold; font-size: 14px; }
+.form-group input, .form-group select, .form-group textarea { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 16px; font-family: inherit; background: #fff; }
+.form-group textarea { min-height: 70px; resize: vertical; }
+.form-help { color: #64748b; font-size: 12px; margin-top: 4px; }
+.req { color: #c43d3d; }
+.io-message { min-height: 20px; margin: 10px 0 0; font-size: 14px; font-weight: bold; color: #8a1f1f; }
+.io-message.good { color: #26834a; }
+#ioMessage { margin: 0 0 8px; min-height: 0; }
+.io-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+@media (max-width: 700px) {
+    .io-summary { grid-template-columns: 1fr 1fr; }
+    .form-grid { grid-template-columns: 1fr; }
+    .io-table { font-size: 14px; }
+}
+@media (max-width: 500px) {
+    body { padding: 12px; }
+    .tab { padding: 9px 12px; font-size: 13px; }
+    .io-stat-num { font-size: 24px; }
+}
+</style>
+<style id="efc-return-home-style">
+.efc-return-home-bar { box-sizing: border-box; display: flex; justify-content: flex-start; padding: 9px 16px; background: #0b1f33; position: relative; z-index: 20; }
+.efc-return-home-bar a { display: inline-flex; align-items: center; padding: 9px 14px; color: #fff; background: #163b61; border: 1px solid rgba(255,255,255,.35); border-radius: 8px; font: 600 14px Arial, sans-serif; text-decoration: none; line-height: 1.2; }
+.efc-return-home-bar a:hover, .efc-return-home-bar a:focus-visible { background: #2a6f9b; color: #fff; outline-offset: 2px; }
+@media (max-width: 480px) { .efc-return-home-bar { padding: 7px 10px; } .efc-return-home-bar a { padding: 8px 12px; } }
+</style>
+</head>
+<body class="efc-locked">
+<style>
+body.efc-locked>:not(#efcGate){display:none!important}
+#efcGate{position:fixed;top:0;left:0;right:0;bottom:0;background:#eef4f8;z-index:100000;display:grid;place-items:center;padding:20px;font:16px system-ui}
+#efcGate>div{background:#fff;border-radius:12px;padding:28px;max-width:420px}
+#efcGate a{color:#064b75}
+</style>
+<div id="efcGate"><div><h2>EFC staff sign-in required</h2><p id="efcGateMessage">Checking your staff session…</p><a href="../../../Staff/staff-login.html">Open Staff Login</a> · <a href="../../../index.html">Return Home</a></div></div>
+<nav class="efc-return-home-bar" aria-label="Home navigation"><a href="../../../index.html">← Return Home</a></nav>
+
+<div class="header">
+<h1>Member Tracking</h1>
+<div class="date" id="date"></div>
+<div class="sync-status syncing" id="syncStatus">Loading...</div>
+</div>
+
+<div class="io-wrap">
+<p class="io-hint">Incoming, indoc, and outbound dates, and staffing by work area. Enter names and ranks only. Do not enter DoD ID, SSN, or card numbers.</p>
+
+<div class="io-summary">
+<button type="button" class="io-stat in" id="statINCOMING" onclick="setTab('INCOMING')"><span class="io-stat-num" id="numINCOMING">0</span><span class="io-stat-label">Incoming</span><span class="io-stat-sub" id="subINCOMING"></span></button>
+<button type="button" class="io-stat indoc" id="statINDOC" onclick="setTab('INDOC')"><span class="io-stat-num" id="numINDOC">0</span><span class="io-stat-label">Indoc</span><span class="io-stat-sub" id="subINDOC"></span></button>
+<button type="button" class="io-stat out" id="statOUTBOUND" onclick="setTab('OUTBOUND')"><span class="io-stat-num" id="numOUTBOUND">0</span><span class="io-stat-label">Leaving in 30 days</span><span class="io-stat-sub" id="subOUTBOUND"></span></button>
+<button type="button" class="io-stat late" id="statSHORT" onclick="showStaffing()"><span class="io-stat-num" id="numSHORT">0</span><span class="io-stat-label" id="labelSHORT">Below minimum</span><span class="io-stat-sub" id="subSHORT"></span></button>
+</div>
+
+<div class="io-panel" id="ioStaffing">
+<h2 class="io-heading">Staffing by work area</h2>
+<p class="io-sub" id="ioStaffingSub">On station today compared with the minimum.</p>
+<div class="io-scroll"><table class="io-table">
+<thead><tr><th>Area</th><th>Male</th><th>Female</th><th>Total</th></tr></thead>
+<tbody id="ioStaffNow"></tbody>
+</table></div>
+<button type="button" class="button" id="ioMinButton" onclick="openMinimums()" style="display:none">Set minimums</button>
+</div>
+
+<div class="io-form" id="ioMinForm" style="display:none">
+<h2 class="io-heading">Minimum staffing</h2>
+<p class="io-sub">The fewest members you need in each area. Use 0 for no minimum.</p>
+<div class="min-grid" id="ioMinGrid"></div>
+<button type="button" class="button primary" id="ioMinSave" onclick="saveMinimums()">Save minimums</button>
+<button type="button" class="button" onclick="closeMinimums()">Cancel</button>
+<p class="io-message" id="ioMinMessage" role="status"></p>
+</div>
+
+<div class="io-panel" id="ioProjection">
+<h2 class="io-heading">Coming up: lowest staffing</h2>
+<p class="io-sub">Lowest number on station in the next 30, 60, and 90 days, from incoming and outbound dates. Red means below the minimum.</p>
+<div class="io-scroll"><table class="io-table">
+<thead><tr><th>Area</th><th>Min</th><th>Now</th><th>30 days</th><th>60 days</th><th>90 days</th><th>First short day</th></tr></thead>
+<tbody id="ioStaffProj"></tbody>
+</table></div>
+</div>
+
+<button type="button" class="add-button" id="ioAddButton" onclick="openForm(null)" style="display:none">+ Add member</button>
+
+<div class="io-form" id="ioForm" style="display:none">
+<h2 class="io-heading" id="ioFormTitle">Add member</h2>
+<p class="io-sub"><span class="req">*</span> Required</p>
+<div class="form-grid">
+<div class="form-group"><label for="fRank">Rank <span class="req">*</span></label><input id="fRank" type="text" maxlength="12" autocomplete="off" placeholder="A1C"></div>
+<div class="form-group"><label for="fName">Name <span class="req">*</span></label><input id="fName" type="text" maxlength="80" autocomplete="off" placeholder="Last, First"></div>
+<div class="form-group"><label for="fSex">Sex <span class="req">*</span></label><select id="fSex"><option value="">Choose</option><option>Male</option><option>Female</option></select></div>
+<div class="form-group"><label for="fArea">Work area <span class="req">*</span></label><select id="fArea"><option value="">Choose</option><option>FAC</option><option>EFC AM</option><option>EFC PM</option></select></div>
+<div class="form-group"><label for="fType">Member type</label><select id="fType"><option value="">Not set</option><option>Augmentee</option><option>EFC Staff</option><option>Other</option></select></div>
+<div class="form-group"><label for="fUnit">Unit</label><input id="fUnit" type="text" maxlength="60" autocomplete="off" placeholder="Optional"></div>
+<div class="form-group"><label for="fIncoming">Incoming date <span class="req">*</span></label><input id="fIncoming" type="date"></div>
+<div class="form-group"><label for="fOutbound">Outbound date</label><input id="fOutbound" type="date"><div class="form-help">Their last day is the day before.</div></div>
+<div class="form-group"><label for="fIndoc1">Indoc Day 1</label><input id="fIndoc1" type="date"></div>
+<div class="form-group"><label for="fIndoc2">Indoc Day 2</label><input id="fIndoc2" type="date"></div>
+<div class="form-group full"><label for="fNotes">Notes</label><textarea id="fNotes" maxlength="500" placeholder="Optional. No ID numbers."></textarea></div>
+</div>
+<button type="button" class="button primary" id="ioSave" onclick="saveForm()">Save</button>
+<button type="button" class="button" onclick="closeForm()">Cancel</button>
+<p class="io-message" id="ioFormMessage" role="status"></p>
+</div>
+
+<div id="ioTabs">
+<button type="button" class="tab tab-in" id="tabINCOMING" onclick="setTab('INCOMING')">Incoming</button>
+<button type="button" class="tab tab-indoc" id="tabINDOC" onclick="setTab('INDOC')">Indoc</button>
+<button type="button" class="tab tab-out" id="tabOUTBOUND" onclick="setTab('OUTBOUND')">Outbound</button>
+<button type="button" class="tab tab-on" id="tabONSTATION" onclick="setTab('ONSTATION')">On Station</button>
+<button type="button" class="tab" id="tabDEPARTED" onclick="setTab('DEPARTED')">Departed</button>
+</div>
+<input type="search" class="io-search" id="ioSearch" placeholder="Search name, rank, area, or unit" oninput="renderList()">
+<p class="io-message" id="ioMessage" role="status"></p>
+<div id="ioList"></div>
+</div>
+
+<script src="../../../Staff/efc-staff-session.js"></script>
+<script src="./inout-logic.js"></script>
+<script>
+var API_URL = "https://script.google.com/macros/s/AKfycbz2ZxwkqDPf4WkjTvBwEZk5f9zFdrdO6kZQgNyDvZjLY3kdQ3R1O90cplsdK-qKly6D7g/exec";
+var TOKEN_KEY = "efc-staff-token-v1";
+var L = window.InOutLogic;
+var ioAuthorized = false;
+var ioToken = "";
+var ioOffline = false;
+var ioRecords = [];
+var ioMinimums = {};
+var ioMe = { canEdit: false, admin: false };
+var ioToday = "";
+var ioTab = "INCOMING";
+var ioEditing = null;
+var ioBusy = false;
+
+var STATUS_LABEL = { INCOMING: "Incoming", INDOC: "Indoc", ONSTATION: "On Station", LEAVING: "Leaving soon", DEPARTED: "Departed" };
+var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+var DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+function $(id) { return document.getElementById(id); }
+function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+}
+function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+function setStatus(className, text) { var s = $("syncStatus"); s.className = "sync-status " + className; s.textContent = text; }
+function setMessage(id, text, good) { var m = $(id); m.textContent = text || ""; m.className = "io-message" + (good ? " good" : ""); }
+
+function easternToday() {
+    try {
+        var parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+        var y = "", m = "", d = "", i;
+        for (i = 0; i < parts.length; i++) {
+            if (parts[i].type === "year") y = parts[i].value;
+            if (parts[i].type === "month") m = parts[i].value;
+            if (parts[i].type === "day") d = parts[i].value;
+        }
+        if (y && m && d) return y + "-" + m + "-" + d;
+    } catch (ignore) {}
+    var n = new Date();
+    return n.getFullYear() + "-" + (n.getMonth() < 9 ? "0" : "") + (n.getMonth() + 1) + "-" + (n.getDate() < 10 ? "0" : "") + n.getDate();
+}
+function shortDate(s) {
+    if (!L.ok(s)) return "—";
+    var p = s.split("-");
+    var d = new Date(Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2])));
+    return DAYS[d.getUTCDay()] + " " + MONTHS[d.getUTCMonth()] + " " + d.getUTCDate() + (p[0] !== ioToday.slice(0, 4) ? ", " + p[0] : "");
+}
+function relative(s) {
+    var days = L.daysBetween(ioToday, s);
+    if (days === null) return "";
+    if (days === 0) return "today";
+    if (days === 1) return "tomorrow";
+    if (days === -1) return "yesterday";
+    if (days > 0) return "in " + days + " days";
+    return (-days) + " days ago";
+}
+function live() {
+    var out = [], i;
+    for (i = 0; i < ioRecords.length; i++) if (!ioRecords[i].archived) out.push(ioRecords[i]);
+    return out;
+}
+function byName(a, b) { return a.name < b.name ? -1 : (a.name > b.name ? 1 : 0); }
+
+/* ---------- lists ---------- */
+function sortKey(r, tab) {
+    if (tab === "INCOMING") return r.incomingDate;
+    if (tab === "INDOC") return L.nextIndoc(r, ioToday);
+    if (tab === "OUTBOUND" || tab === "DEPARTED") return r.outboundDate;
+    return "";
+}
+function listFor(tab) {
+    var rows = live(), out = [], i, r, st;
+    for (i = 0; i < rows.length; i++) {
+        r = rows[i];
+        st = L.statusOf(r, ioToday);
+        if (tab === "INCOMING" && st === "INCOMING") out.push(r);
+        else if (tab === "INDOC" && st !== "DEPARTED" && L.nextIndoc(r, ioToday)) out.push(r);
+        else if (tab === "OUTBOUND" && st !== "DEPARTED" && L.ok(r.outboundDate)) out.push(r);
+        else if (tab === "ONSTATION" && L.present(r, ioToday)) out.push(r);
+        else if (tab === "DEPARTED" && st === "DEPARTED") out.push(r);
+    }
+    out.sort(function (a, b) {
+        var ka = sortKey(a, tab), kb = sortKey(b, tab);
+        if (tab === "ONSTATION") {
+            if (a.area !== b.area) return L.AREAS.indexOf(a.area) - L.AREAS.indexOf(b.area);
+            return byName(a, b);
+        }
+        if (ka !== kb) return tab === "DEPARTED" ? (ka < kb ? 1 : -1) : (ka < kb ? -1 : 1);
+        return byName(a, b);
+    });
+    return out;
+}
+function setTab(tab) { ioTab = tab; renderAll(); }
+function showStaffing() { $("ioStaffing").scrollIntoView(); }
+
+/* ---------- summary ---------- */
+function renderSummary(staff) {
+    var inc = listFor("INCOMING");
+    $("numINCOMING").textContent = String(inc.length);
+    $("subINCOMING").textContent = inc.length ? "Next " + relative(inc[0].incomingDate) : "None scheduled";
+    var ind = listFor("INDOC");
+    $("numINDOC").textContent = String(ind.length);
+    $("subINDOC").textContent = ind.length ? "Next " + relative(L.nextIndoc(ind[0], ioToday)) : "None scheduled";
+    var out = listFor("OUTBOUND"), soon = 0, i;
+    for (i = 0; i < out.length; i++) if (L.daysBetween(ioToday, out[i].outboundDate) <= L.SOON_DAYS) soon++;
+    $("numOUTBOUND").textContent = String(soon);
+    $("subOUTBOUND").textContent = out.length ? "Next " + relative(out[0].outboundDate) : "No outbound dates";
+    var shortNow = 0, nextShort = "", a, s;
+    for (a = 0; a < staff.length; a++) {
+        for (s = 0; s < L.SEXES.length; s++) {
+            var info = staff[a].sexes[L.SEXES[s]];
+            if (info.short > 0) shortNow++;
+            else if (info.firstShort && (!nextShort || info.firstShort < nextShort)) nextShort = info.firstShort;
+        }
+    }
+    $("numSHORT").textContent = String(shortNow);
+    $("statSHORT").className = "io-stat " + (shortNow ? "late" : "good");
+    $("subSHORT").textContent = shortNow ? (shortNow === 1 ? "1 area and sex is short" : shortNow + " area and sex groups short") : (nextShort ? "Next shortage " + shortDate(nextShort) : "All areas covered");
+    var tabs = ["INCOMING", "INDOC", "OUTBOUND", "ONSTATION", "DEPARTED"];
+    var names = { INCOMING: "Incoming", INDOC: "Indoc", OUTBOUND: "Outbound", ONSTATION: "On Station", DEPARTED: "Departed" };
+    for (i = 0; i < tabs.length; i++) {
+        var t = $("tab" + tabs[i]);
+        t.textContent = names[tabs[i]] + " (" + listFor(tabs[i]).length + ")";
+        t.className = t.className.replace(/ active/g, "") + (ioTab === tabs[i] ? " active" : "");
+    }
+    var stats = ["INCOMING", "INDOC", "OUTBOUND"];
+    for (i = 0; i < stats.length; i++) {
+        var st = $("stat" + stats[i]);
+        st.className = st.className.replace(/ active/g, "") + (ioTab === stats[i] ? " active" : "");
+    }
+}
+
+/* ---------- staffing ---------- */
+function staffCell(info) {
+    var td = el("td");
+    td.appendChild(el("span", "io-count", info.now));
+    td.appendChild(el("span", "io-min", info.min ? "  / min " + info.min : "  / no min"));
+    if (info.short > 0) {
+        td.className = "bad";
+        td.appendChild(el("span", "io-flag", "Below minimum · short " + info.short));
+    } else if (info.min) {
+        td.appendChild(el("span", "io-okay", "Meets minimum"));
+    }
+    return td;
+}
+function renderStaffing(staff) {
+    var body = $("ioStaffNow"), i;
+    clear(body);
+    for (i = 0; i < staff.length; i++) {
+        var row = staff[i];
+        var tr = el("tr");
+        tr.appendChild(el("td", "num", row.area));
+        tr.appendChild(staffCell(row.sexes.Male));
+        tr.appendChild(staffCell(row.sexes.Female));
+        var tot = el("td");
+        tot.appendChild(el("span", "io-count", row.total));
+        if (row.minTotal) tot.appendChild(el("span", "io-min", "  / min " + row.minTotal));
+        tr.appendChild(tot);
+        body.appendChild(tr);
+    }
+    $("ioStaffingSub").textContent = "On station today (" + shortDate(ioToday) + ") compared with the minimum. Counts from the incoming date through the day before the outbound date.";
+    $("ioMinButton").style.display = ioMe.admin && !ioOffline ? "" : "none";
+
+    var proj = $("ioStaffProj");
+    clear(proj);
+    var s, w;
+    for (i = 0; i < staff.length; i++) {
+        for (s = 0; s < L.SEXES.length; s++) {
+            var info = staff[i].sexes[L.SEXES[s]];
+            var tr2 = el("tr");
+            tr2.appendChild(el("td", "num", staff[i].area + " " + L.SEXES[s]));
+            tr2.appendChild(el("td", "", info.min ? info.min : "—"));
+            var nowCell = el("td", "num" + (info.short ? " bad" : ""), info.now);
+            tr2.appendChild(nowCell);
+            for (w = 0; w < L.WINDOWS.length; w++) {
+                var win = info.windows[L.WINDOWS[w]];
+                var cell = el("td", "num" + (win.short ? " bad" : ""), win.low);
+                if (win.low < info.now) cell.appendChild(el("span", "io-min", " " + shortDate(win.date)));
+                tr2.appendChild(cell);
+            }
+            var first = el("td", info.firstShort ? (info.firstShort === ioToday ? "bad" : "warn") : "", info.firstShort ? (info.firstShort === ioToday ? "Short now" : shortDate(info.firstShort)) : (info.min ? "None in 90 days" : "—"));
+            tr2.appendChild(first);
+            proj.appendChild(tr2);
+        }
+    }
+}
+
+/* ---------- member cards ---------- */
+function renderList() {
+    var root = $("ioList");
+    clear(root);
+    var q = String($("ioSearch").value || "").toLowerCase();
+    var rows = listFor(ioTab), shown = 0, i;
+    for (i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        var blob = (r.rank + " " + r.name + " " + r.area + " " + r.unit + " " + r.sex + " " + r.memberType).toLowerCase();
+        if (q && blob.indexOf(q) === -1) continue;
+        root.appendChild(renderCard(r));
+        shown++;
+    }
+    if (!shown) {
+        var msg = { INCOMING: "No one incoming.", INDOC: "No indoc dates coming up.", OUTBOUND: "No outbound dates set.", ONSTATION: "No one on station.", DEPARTED: "No departures yet." };
+        root.appendChild(el("div", "io-empty", q ? "No members match your search." : msg[ioTab]));
+    }
+}
+function dateItem(parent, label, value, rel) {
+    var span = el("span");
+    span.appendChild(el("b", "", label));
+    span.appendChild(document.createTextNode(L.ok(value) ? shortDate(value) + (rel ? " (" + relative(value) + ")" : "") : "not set"));
+    parent.appendChild(span);
+}
+function renderCard(r) {
+    var st = L.statusOf(r, ioToday);
+    var card = el("div", "io-card");
+    var title = el("div", "io-name", (r.rank ? r.rank + " " : "") + r.name);
+    title.appendChild(el("span", "io-pill area", r.area));
+    title.appendChild(el("span", "io-pill", r.sex));
+    if (r.memberType) title.appendChild(el("span", "io-pill", r.memberType));
+    card.appendChild(title);
+
+    var key = el("div", "io-key");
+    key.appendChild(el("span", "io-badge " + st, STATUS_LABEL[st]));
+    var text = "";
+    if (ioTab === "INCOMING") text = "Arrives " + shortDate(r.incomingDate) + " (" + relative(r.incomingDate) + ")";
+    else if (ioTab === "INDOC") {
+        var next = L.nextIndoc(r, ioToday);
+        text = "Indoc " + (next === r.indocDay1 ? "Day 1 " : "Day 2 ") + shortDate(next) + " (" + relative(next) + ")";
+    } else if (ioTab === "OUTBOUND" || ioTab === "DEPARTED") text = (ioTab === "DEPARTED" ? "Left " : "Outbound ") + shortDate(r.outboundDate) + " (" + relative(r.outboundDate) + ")";
+    else text = r.outboundDate ? "Outbound " + shortDate(r.outboundDate) + " (" + relative(r.outboundDate) + ")" : "No outbound date";
+    key.appendChild(document.createTextNode(text));
+    card.appendChild(key);
+
+    var dates = el("div", "io-dates");
+    dateItem(dates, "Incoming", r.incomingDate, false);
+    var indoc = el("span");
+    indoc.appendChild(el("b", "", "Indoc"));
+    indoc.appendChild(document.createTextNode(L.ok(r.indocDay1) ? shortDate(r.indocDay1) + (L.ok(r.indocDay2) ? " & " + shortDate(r.indocDay2) : "") : "not set"));
+    dates.appendChild(indoc);
+    dateItem(dates, "Outbound", r.outboundDate, false);
+    card.appendChild(dates);
+    if (r.unit) card.appendChild(el("div", "io-meta", r.unit));
+    if (r.notes) card.appendChild(el("div", "io-notes", r.notes));
+
+    if (ioMe.canEdit && !ioOffline) {
+        var actions = el("div", "io-actions");
+        actions.appendChild(actionButton("Edit", "", function () { openForm(r); }));
+        if (ioMe.admin) actions.appendChild(actionButton("Archive", "danger", function () { archive(r); }));
+        card.appendChild(actions);
+    }
+    return card;
+}
+function actionButton(text, kind, onclick) {
+    var b = el("button", "button" + (kind ? " " + kind : ""), text);
+    b.type = "button";
+    b.disabled = ioBusy;
+    b.onclick = onclick;
+    return b;
+}
+function renderAll() {
+    var staff = L.staffing(live(), ioMinimums, ioToday);
+    renderSummary(staff);
+    renderStaffing(staff);
+    renderList();
+    $("ioAddButton").style.display = ioMe.canEdit && !ioOffline && $("ioForm").style.display === "none" ? "" : "none";
+}
+
+/* ---------- member form ---------- */
+function openForm(r) {
+    ioEditing = r;
+    $("ioFormTitle").textContent = r ? "Edit " + (r.rank ? r.rank + " " : "") + r.name : "Add member";
+    $("fRank").value = r ? r.rank : "";
+    $("fName").value = r ? r.name : "";
+    $("fSex").value = r ? r.sex : "";
+    $("fArea").value = r ? r.area : "";
+    $("fType").value = r ? r.memberType : "";
+    $("fUnit").value = r ? r.unit : "";
+    $("fIncoming").value = r ? r.incomingDate : "";
+    $("fIndoc1").value = r ? r.indocDay1 : "";
+    $("fIndoc2").value = r ? r.indocDay2 : "";
+    $("fOutbound").value = r ? r.outboundDate : "";
+    $("fNotes").value = r ? r.notes : "";
+    setMessage("ioFormMessage", "");
+    $("ioForm").style.display = "";
+    $("ioAddButton").style.display = "none";
+    $("ioForm").scrollIntoView();
+}
+function closeForm() { ioEditing = null; $("ioForm").style.display = "none"; renderAll(); }
+function saveForm() {
+    if (ioBusy) return;
+    var p = {
+        action: "inoutSave",
+        rank: $("fRank").value, name: $("fName").value, sex: $("fSex").value, area: $("fArea").value,
+        memberType: $("fType").value, unit: $("fUnit").value,
+        incomingDate: $("fIncoming").value, indocDay1: $("fIndoc1").value, indocDay2: $("fIndoc2").value,
+        outboundDate: $("fOutbound").value, notes: $("fNotes").value
+    };
+    if (ioEditing) { p.id = ioEditing.id; p.expectedUpdatedAt = ioEditing.updatedAt; }
+    var missing = [];
+    if (!String(p.rank).replace(/\s/g, "")) missing.push("rank");
+    if (String(p.name).replace(/\s/g, "").length < 2) missing.push("name");
+    if (!p.sex) missing.push("sex");
+    if (!p.area) missing.push("work area");
+    if (!p.incomingDate) missing.push("incoming date");
+    if (missing.length) { setMessage("ioFormMessage", "Enter the " + missing.join(", ") + "."); return; }
+    if (p.indocDay2 && !p.indocDay1) { setMessage("ioFormMessage", "Enter Indoc Day 1 before Day 2."); return; }
+    if (p.indocDay1 && p.indocDay2 && p.indocDay2 < p.indocDay1) { setMessage("ioFormMessage", "Indoc Day 2 cannot be before Day 1."); return; }
+    if (p.outboundDate && p.outboundDate <= p.incomingDate) { setMessage("ioFormMessage", "Outbound date must be after the incoming date."); return; }
+    ioBusy = true;
+    $("ioSave").disabled = true;
+    setMessage("ioFormMessage", "Saving…", true);
+    post(p).then(function (data) {
+        if (!data.success) { setMessage("ioFormMessage", data.message || "Could not save."); return; }
+        upsert(data.record);
+        ioEditing = null;
+        $("ioForm").style.display = "none";
+        var st = L.statusOf(data.record, ioToday);
+        ioTab = st === "INCOMING" ? "INCOMING" : (st === "DEPARTED" ? "DEPARTED" : "ONSTATION");
+        setMessage("ioMessage", "Saved " + data.record.name + ".", true);
+    }).catch(function (error) {
+        if (error && error.authFailed) return;
+        setMessage("ioFormMessage", "Not saved: " + error.message);
+    }).then(function () { ioBusy = false; $("ioSave").disabled = false; renderAll(); });
+}
+function upsert(record) {
+    var i;
+    for (i = 0; i < ioRecords.length; i++) if (ioRecords[i].id === record.id) { ioRecords[i] = record; return; }
+    ioRecords.push(record);
+}
+function archive(r) {
+    if (ioBusy) return;
+    if (!window.confirm("Archive " + r.name + "? The record stays in Google Sheets and an admin can restore it.")) return;
+    ioBusy = true;
+    post({ action: "inoutArchive", id: r.id, archived: true }).then(function (data) {
+        if (!data.success) { setMessage("ioMessage", data.message || "Could not archive."); return; }
+        upsert(data.record);
+        setMessage("ioMessage", "Archived " + r.name + ".", true);
+    }).catch(function (error) {
+        if (error && error.authFailed) return;
+        setMessage("ioMessage", "Not archived: " + error.message);
+    }).then(function () { ioBusy = false; renderAll(); });
+}
+
+/* ---------- minimums form (admin) ---------- */
+function minInput(id, value) {
+    var input = document.createElement("input");
+    input.type = "number";
+    input.min = "0";
+    input.max = "50";
+    input.step = "1";
+    input.setAttribute("inputmode", "numeric");
+    input.id = id;
+    input.value = String(value || 0);
+    return input;
+}
+function openMinimums() {
+    var grid = $("ioMinGrid"), i;
+    clear(grid);
+    grid.appendChild(el("div", "min-head", "Area"));
+    grid.appendChild(el("div", "min-head", "Min male"));
+    grid.appendChild(el("div", "min-head", "Min female"));
+    for (i = 0; i < L.AREAS.length; i++) {
+        var a = L.AREAS[i];
+        var m = ioMinimums[a] || { male: 0, female: 0 };
+        grid.appendChild(el("div", "min-area", a));
+        var male = minInput("min" + i + "m", m.male);
+        male.setAttribute("aria-label", a + " minimum male");
+        grid.appendChild(male);
+        var female = minInput("min" + i + "f", m.female);
+        female.setAttribute("aria-label", a + " minimum female");
+        grid.appendChild(female);
+    }
+    setMessage("ioMinMessage", "");
+    $("ioMinForm").style.display = "";
+    $("ioMinForm").scrollIntoView();
+}
+function closeMinimums() { $("ioMinForm").style.display = "none"; }
+function saveMinimums() {
+    if (ioBusy) return;
+    var mins = {}, i;
+    for (i = 0; i < L.AREAS.length; i++) {
+        var male = String($("min" + i + "m").value).replace(/\s/g, "");
+        var female = String($("min" + i + "f").value).replace(/\s/g, "");
+        if (!/^\d{1,2}$/.test(male) || !/^\d{1,2}$/.test(female) || Number(male) > 50 || Number(female) > 50) {
+            setMessage("ioMinMessage", "Use whole numbers from 0 to 50 for " + L.AREAS[i] + ".");
+            return;
+        }
+        mins[L.AREAS[i]] = { male: Number(male), female: Number(female) };
+    }
+    ioBusy = true;
+    $("ioMinSave").disabled = true;
+    setMessage("ioMinMessage", "Saving…", true);
+    post({ action: "inoutSetMinimums", minimums: mins }).then(function (data) {
+        if (!data.success) { setMessage("ioMinMessage", data.message || "Could not save the minimums."); return; }
+        ioMinimums = data.minimums || mins;
+        closeMinimums();
+        setMessage("ioMessage", "Minimum staffing saved.", true);
+    }).catch(function (error) {
+        if (error && error.authFailed) return;
+        setMessage("ioMinMessage", "Not saved: " + error.message);
+    }).then(function () { ioBusy = false; $("ioMinSave").disabled = false; renderAll(); });
+}
+
+/* ---------- server ---------- */
+function ioAuthFailed(message) {
+    ioAuthorized = false;
+    ioToken = "";
+    try { localStorage.removeItem(TOKEN_KEY); } catch (ignore) {}
+    if (window.EFCStaffSession && EFCStaffSession.forget) EFCStaffSession.forget();
+    var banner = $("efcOfflineBanner");
+    if (banner && banner.parentNode) banner.parentNode.removeChild(banner);
+    document.body.classList.add("efc-locked");
+    var gate = $("efcGate");
+    if (!gate) {
+        gate = el("div");
+        gate.id = "efcGate";
+        var box = el("div");
+        box.appendChild(el("h2", "", "EFC staff sign-in required"));
+        var msg = el("p");
+        msg.id = "efcGateMessage";
+        box.appendChild(msg);
+        var login = el("a", "", "Open Staff Login");
+        login.href = "../../../Staff/staff-login.html";
+        var home = el("a", "", "Return Home");
+        home.href = "../../../index.html";
+        box.appendChild(login);
+        box.appendChild(document.createTextNode(" · "));
+        box.appendChild(home);
+        gate.appendChild(box);
+        document.body.insertBefore(gate, document.body.firstChild);
+    }
+    var node = $("efcGateMessage");
+    if (node) node.textContent = message || "Session expired. Please sign in again.";
+}
+function post(payload) {
+    if (!ioAuthorized) return Promise.reject(new Error("EFC staff sign-in required."));
+    if (navigator.onLine === false) return Promise.reject(new Error("No internet connection. Nothing was saved."));
+    payload.token = ioToken;
+    return fetch(API_URL, { method: "POST", body: JSON.stringify(payload) }).then(function (response) {
+        if (!response.ok) throw new Error("Server error.");
+        return response.json();
+    }).then(function (data) {
+        if (data && data.authFailed) {
+            var error = new Error(data.message || "Session expired. Please sign in again.");
+            error.authFailed = true;
+            ioAuthFailed(error.message);
+            throw error;
+        }
+        return data || { success: false, message: "Empty reply." };
+    });
+}
+function loadList() {
+    setStatus("syncing", "Loading...");
+    return post({ action: "inoutList" }).then(function (data) {
+        if (!data.success) {
+            setStatus("offline", "Not loaded");
+            setMessage("ioMessage", data.message || "Could not load member tracking.");
+            return;
+        }
+        ioRecords = data.records || [];
+        ioMinimums = data.minimums || {};
+        ioMe = data.me || { canEdit: false, admin: false };
+        if (data.today) ioToday = data.today;
+        setStatus("synced", "Synced with Google Sheets");
+        renderAll();
+    }).catch(function (error) {
+        if (error && error.authFailed) return;
+        setStatus("offline", "Not loaded");
+        setMessage("ioMessage", "Could not reach the server: " + error.message);
+    });
+}
+function roleAllowed(staff) {
+    if (!staff || staff.forceReset || !staff.roles || !staff.roles.length) return false;
+    var i;
+    for (i = 0; i < staff.roles.length; i++) {
+        if (staff.roles[i] === "EFC" || staff.roles[i] === "FAC" || staff.roles[i] === "ADMIN") return true;
+    }
+    return false;
+}
+function start() {
+    var gate = $("efcGate");
+    var msg = $("efcGateMessage");
+    EFCStaffSession.validate(API_URL).then(function (s) {
+        if (!roleAllowed(s.staff)) throw new Error("EFC, FAC, or administrator access required.");
+        ioToken = s.token;
+        ioAuthorized = true;
+        ioOffline = s.offline;
+        EFCStaffSession.banner(s);
+        if (gate) {
+            document.body.classList.remove("efc-locked");
+            gate.parentNode.removeChild(gate);
+        }
+        if (s.offline) {
+            setStatus("offline", "Offline");
+            setMessage("ioMessage", "Member tracking needs an internet connection. Nothing is saved on this device.");
+            renderAll();
+            return;
+        }
+        loadList();
+    }).catch(function (error) {
+        if (!gate || !gate.parentNode) { location.reload(); return; }
+        if (msg) msg.textContent = "Access denied or unavailable: " + error.message;
+    });
+}
+
+ioToday = easternToday();
+$("date").textContent = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+renderAll();
+start();
+</script>
+</body>
+</html>
