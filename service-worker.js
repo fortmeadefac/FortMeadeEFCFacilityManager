@@ -1,4 +1,4 @@
-const CACHE_NAME = "efc-tools-v25";
+const CACHE_NAME = "efc-tools-v26";
 
 const CORE_FILES = [
   // Main EFC landing page
@@ -35,6 +35,12 @@ const CORE_FILES = [
 
   // Leave Tracker
   "./Facility%20Manager/Apps/Leave%20Tracker/Leave.html",
+
+  // Member Tracking: incoming / indoc / outbound + staffing (page shell only;
+  // records and minimums always come from the server)
+  "./Facility%20Manager/Apps/In-Out%20Processing/",
+  "./Facility%20Manager/Apps/In-Out%20Processing/index.html",
+  "./Facility%20Manager/Apps/In-Out%20Processing/inout-logic.js",
 
   // Visitor Counter
   "./Facility%20Manager/Apps/Visitor%20Counter/",
