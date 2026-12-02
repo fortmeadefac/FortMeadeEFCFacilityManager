@@ -2243,9 +2243,17 @@ function displayRequests() {
         `;
 
 
+        /* Staff can cancel only their own Pending entries. Cancelling an Approved or
+           Denied entry is an approval change, so it is admin only (the server enforces it). */
         if (
             request.status !==
             "Cancelled"
+            &&
+            (
+                efcLeaveIsAdmin
+                ||
+                (request.status || "Pending") === "Pending"
+            )
         ) {
 
             buttons += `
@@ -2263,17 +2271,22 @@ function displayRequests() {
         }
 
 
-        buttons += `
+        /* Delete is admin only (the server enforces it too). */
+        if (efcLeaveIsAdmin) {
 
-        <button
-        class="action-button delete"
-        onclick="deleteRequest(
-            '${request.id}'
-        )">
-        Delete
-        </button>
+            buttons += `
 
-        `;
+            <button
+            class="action-button delete"
+            onclick="deleteRequest(
+                '${request.id}'
+            )">
+            Delete
+            </button>
+
+            `;
+
+        }
 
 
         let dateDisplay = "";
@@ -3923,6 +3936,17 @@ function cancelRequest(id) {
     }
 
 
+    if (
+        !efcLeaveIsAdmin &&
+        (request.status || "Pending") !== "Pending"
+    ) {
+        alert(
+            "Only an administrator can cancel an approved or denied entry."
+        );
+        return;
+    }
+
+
     const confirmed =
     confirm(
 
@@ -3980,6 +4004,14 @@ function deleteRequest(id) {
 
 
     if (!request) {
+        return;
+    }
+
+
+    if (!efcLeaveIsAdmin) {
+        alert(
+            "Only an administrator can delete leave and appointments."
+        );
         return;
     }
 
@@ -4382,6 +4414,43 @@ async function syncPending() {
                     "Personnel status sync failed:",
                     error
                 );
+
+
+                /* The server refused this change because of the role, so it can never
+                   succeed. Drop it so it does not block every later save. The list is
+                   reloaded from the server below. */
+                if (
+                    /Insufficient permissions|Only an administrator/
+                    .test(
+                        String(
+                            error && error.message
+                        )
+                    )
+                ) {
+
+                    const rejected =
+                    pendingActions
+                    .indexOf(
+                        action
+                    );
+
+                    if (
+                        rejected !== -1
+                    ) {
+
+                        pendingActions
+                        .splice(
+                            rejected,
+                            1
+                        );
+
+                    }
+
+                    savePending();
+
+                    continue;
+
+                }
 
                 break;
 
