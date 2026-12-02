@@ -44,6 +44,12 @@ button.primary{width:100%;min-height:50px;border:0;border-radius:11px;background
 .optional-tag{font-size:11px;font-weight:800;color:var(--blue);text-transform:uppercase;letter-spacing:.06em}
 .locked{font-size:11px;color:var(--ok);font-weight:800;margin-top:5px;min-height:14px}.small{font-size:12px;color:var(--muted);line-height:1.45}.msg{min-height:20px;margin-top:10px;font-weight:700;color:var(--bad)}
 .disabled{opacity:.45}.footer{font-size:11px;color:var(--muted);text-align:center;margin-top:14px}
+.exempt{display:block;font-size:13px;font-weight:700;margin:0 0 10px;color:#334155}
+.exempt input[type=checkbox]{width:auto;min-height:0;margin:0 8px 0 0;padding:0;vertical-align:middle}
+.score-basis{text-align:center;font-size:14px;font-weight:800;margin:0 0 8px;color:var(--navy)}
+.score-notes{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.score-notes p{margin:0 0 8px;font-size:12px;color:var(--muted);line-height:1.45}
+.score-notes p:last-child{margin-bottom:0}
 .input-max{display:flex;align-items:center}
 .input-max > input,.input-max > .pair,.input-max > .whtr-readout{flex:1 1 auto;min-width:0;width:auto}
 .whtr-readout{min-height:46px;border:1px solid #b8c4d1;border-radius:10px;padding:11px 12px;background:#f8fafc;font-size:16px;font-weight:800;line-height:1.3}
@@ -70,7 +76,7 @@ input:disabled{background:#e8eef3;color:#64748b;opacity:1;-webkit-text-fill-colo
     <div class="hero-inner">
       <div class="hero-copy">
         <h1>USAF PFRA Calculator</h1>
-        <div class="hero-sub">CAO 1 Mar 2026 • IAW DAFMAN 36-2905</div>
+        <div class="hero-sub">CAO 1 Mar 2026 • IAW AFMAN 36-2905 (24 Mar 2026)</div>
                 <div class="hero-badge">Brought to you by 707 FSS Fitness Assessment Cell</div>
       </div>
       <div class="logo-card">
@@ -94,10 +100,12 @@ input:disabled{background:#e8eef3;color:#64748b;opacity:1;-webkit-text-fill-colo
           <div><label for="height">Height (in)</label><input id="height" type="number" min="1" step=".1" placeholder="e.g. 64"></div>
           <div><label for="waist">Waist Circumference (in)</label><input id="waist" type="number" min="1" step=".1" placeholder="e.g. 29.5"></div>
         </div>
+        <label class="exempt"><input id="exBody" type="checkbox"> Exempt body composition (WHtR)</label>
       </div>
 
       <div class="section">
         <h2>Strength</h2>
+        <label class="exempt"><input id="exStrength" type="checkbox"> Exempt muscular strength</label>
         <div class="grid">
           <div><label for="strengthEvent">Event</label><select id="strengthEvent"><option>Pushup</option><option>Hand Release Pushup</option></select></div>
           <div><label for="strengthResult">Repetitions</label><input id="strengthResult" type="number" min="0" step="1"></div>
@@ -106,6 +114,7 @@ input:disabled{background:#e8eef3;color:#64748b;opacity:1;-webkit-text-fill-colo
 
       <div class="section">
         <h2>Core</h2>
+        <label class="exempt"><input id="exCore" type="checkbox"> Exempt core endurance</label>
         <div class="grid">
           <div><label for="coreEvent">Event</label><select id="coreEvent"><option>Situp</option><option>Cross-Leg Reverse Crunch</option><option>Forearm Plank</option></select></div>
           <div id="coreRepsWrap"><label for="coreResult">Repetitions</label><input id="coreResult" type="number" min="0" step="1"></div>
@@ -115,24 +124,29 @@ input:disabled{background:#e8eef3;color:#64748b;opacity:1;-webkit-text-fill-colo
 
       <div class="section">
         <h2>Cardio</h2>
+        <label class="exempt"><input id="exCardio" type="checkbox"> Exempt cardiorespiratory fitness</label>
         <div class="grid">
-          <div><label for="cardioEvent">Event</label><select id="cardioEvent"><option>2 Mile Run</option><option>HAMR</option></select></div>
+          <div><label for="cardioEvent">Event</label><select id="cardioEvent"><option>2 Mile Run</option><option>HAMR</option><option>2 km Walk</option></select></div>
           <div id="runWrap"><label>2-Mile Time</label><div class="pair"><input id="runMin" type="number" min="0" step="1" placeholder="Min"><input id="runSec" type="number" min="0" max="59" step="1" placeholder="Sec"></div></div>
           <div id="hamrWrap" class="hidden"><label for="hamr">HAMR Shuttles</label><input id="hamr" type="number" min="0" step="1"></div>
+          <div id="walkWrap" class="hidden"><label>2 km Walk Time</label><div class="pair"><input id="walkMin" type="number" min="0" step="1" placeholder="Min"><input id="walkSec" type="number" min="0" max="59" step="1" placeholder="Sec"></div></div>
         </div>
+        <p class="small" id="walkHelp">The 2 km walk is only authorized when medically prohibited from the 2-mile run and 20 m HAMR. It is pass or fail, awards no points, and is scored as a cardiorespiratory exemption if passed (AFMAN 36-2905, Table 3.1 and para 3.7.3). It cannot be rated Excellent.</p>
       </div>
 
+      <p class="small">Use Exempt only for a component the member is authorized not to perform (for example an ALC enduring restriction). Temporary AF Form 469 component exemptions are PFRA Hold and are not an official assessment (AFMAN 36-2905, 3.9 and 4.1.2).</p>
       <button class="primary" id="calculate" type="button">Calculate Score</button>
       <div class="msg" id="calcMsg" aria-live="polite"></div>
 
       <div class="results hidden" id="calcResults" aria-live="polite">
-        <div class="scorebig"><div class="small">TOTAL SCORE</div><div class="num" id="totalScore">0</div><div class="rating" id="rating"></div></div>
+        <div class="scorebig"><div class="small" id="scoreTitle">COMPOSITE SCORE</div><div class="num" id="totalScore">0</div><div class="rating" id="rating"></div><div class="score-basis" id="scoreBasis"></div></div>
         <div class="breakdown">
           <div>WHtR</div><div id="wScore">—</div>
           <div>Strength</div><div id="sScore">—</div>
           <div>Core</div><div id="cScore">—</div>
           <div>Cardio</div><div id="aScore">—</div>
         </div>
+        <div class="score-notes" id="scoreNotes"></div>
       </div>
     </section>
 
@@ -271,10 +285,11 @@ input:disabled{background:#e8eef3;color:#64748b;opacity:1;-webkit-text-fill-colo
       </div>
     </section>
 
-    <div class="footer">USAF PFRA Calculator • CAO 1 Mar 2026 • IAW DAFMAN 36-2905 • 707 FSS Fitness Assessment Cell</div>
+    <div class="footer">USAF PFRA Calculator • CAO 1 Mar 2026 • IAW AFMAN 36-2905 (24 Mar 2026) • 707 FSS Fitness Assessment Cell</div>
   </main>
 </div>
 
+<script src="pfra-logic.js"></script>
 <script>
 const DB={"Pushup_Lookup":{"points":[2.5,3.0,3.5,4.0,4.5,5.0,5.5,6.0,6.5,7.0,7.5,8.0,8.5,9.0,9.5,10.0,10.5,11.0,11.5,12.0,12.5,13.0,13.5,14.0,14.5,15.0],"data":{"U25_M":[30.0,31.0,33.0,34.0,36.0,37.0,39.0,40.0,42.0,43.0,45.0,46.0,48.0,49.0,51.0,52.0,54.0,55.0,57.0,58.0,60.0,61.0,63.0,64.0,66.0,67.0],"U25_F":[15.0,16.0,18.0,19.0,21.0,22.0,23.0,25.0,26.0,28.0,29.0,30.0,32.0,33.0,35.0,36.0,37.0,39.0,40.0,42.0,43.0,44.0,46.0,47.0,49.0,50.0],"25_29_M":[28.0,29.0,31.0,32.0,34.0,35.0,36.0,38.0,39.0,41.0,42.0,43.0,45.0,46.0,48.0,49.0,50.0,52.0,53.0,55.0,56.0,57.0,59.0,60.0,62.0,63.0],"25_29_F":[14.0,15.0,17.0,18.0,19.0,21.0,22.0,23.0,25.0,26.0,27.0,29.0,30.0,31.0,32.0,34.0,35.0,36.0,38.0,39.0,40.0,42.0,43.0,44.0,46.0,47.0],"30_34_M":[26.0,26.0,29.0,31.0,32.0,33.0,35.0,36.0,37.0,39.0,40.0,41.0,43.0,44.0,45.0,47.0,48.0,49.0,51.0,52.0,53.0,55.0,56.0,57.0,59.0,60.0],"30_34_F":[12.0,14.0,15.0,16.0,17.0,19.0,20.0,21.0,22.0,24.0,25.0,26.0,27.0,29.0,30.0,31.0,32.0,34.0,35.0,36.0,37.0,39.0,40.0,41.0,42.0,44.0],"35_39_M":[23.0,24.0,26.0,27.0,28.0,30.0,31.0,32.0,34.0,35.0,36.0,38.0,39.0,40.0,41.0,43.0,44.0,45.0,47.0,48.0,49.0,51.0,52.0,53.0,55.0,56.0],"35_39_F":[11.0,12.0,13.0,15.0,16.0,17.0,18.0,20.0,21.0,22.0,23.0,25.0,26.0,27.0,28.0,30.0,31.0,32.0,33.0,35.0,36.0,37.0,38.0,40.0,41.0,42.0],"40_44_M":[21.0,22.0,23.0,24.0,26.0,27.0,28.0,30.0,31.0,32.0,33.0,35.0,36.0,37.0,39.0,40.0,41.0,42.0,44.0,45.0,46.0,48.0,49.0,50.0,51.0,52.0],"40_44_F":[10.0,11.0,12.0,13.0,14.0,15.0,17.0,18.0,19.0,20.0,21.0,23.0,24.0,25.0,26.0,27.0,29.0,30.0,31.0,32.0,33.0,35.0,36.0,37.0,38.0,39.0],"45_49_M":[19.0,21.0,22.0,23.0,24.0,25.0,26.0,28.0,29.0,30.0,31.0,32.0,33.0,35.0,36.0,37.0,38.0,39.0,40.0,42.0,43.0,44.0,45.0,46.0,47.0,49.0],"45_49_F":[8.0,9.0,10.0,11.0,12.0,14.0,15.0,16.0,17.0,18.0,19.0,20.0,21.0,23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,32.0,33.0,34.0,35.0,36.0],"50_54_M":[17.0,18.0,19.0,20.0,21.0,23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,41.0,42.0,43.0,44.0,45.0],"50_54_F":[7.0,8.0,9.0,10.0,11.0,12.0,13.0,15.0,16.0,17.0,18.0,19.0,20.0,21.0,22.0,23.0,24.0,25.0,26.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0],"55_59_M":[14.0,15.0,16.0,17.0,18.0,20.0,21.0,22.0,23.0,24.0,25.0,26.0,27.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,38.0,39.0,40.0,41.0,42.0],"55_59_F":[5.0,6.0,7.0,8.0,9.0,10.0,11.0,12.0,13.0,14.0,15.0,16.0,17.0,19.0,20.0,21.0,22.0,23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,31.0],"60_PLUS_M":[12.0,13.0,14.0,15.0,16.0,17.0,18.0,19.0,20.0,21.0,22.0,23.0,24.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0],"60_PLUS_F":[3.0,4.0,5.0,6.0,7.0,8.0,9.0,10.0,11.0,12.0,13.0,14.0,15.0,16.0,17.0,18.0,19.0,20.0,21.0,22.0,23.0,24.0,25.0,26.0,27.0,28.0]}},"HRPU_Lookup":{"points":[2.5,3.0,3.5,4.0,4.5,5.0,5.5,6.0,6.5,7.0,7.5,8.0,8.5,9.0,9.5,10.0,10.5,11.0,11.5,12.0,12.5,13.0,13.5,14.0,14.5,15.0],"data":{"U25_M":[27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0,44.0,45.0,46.0,47.0,48.0,49.0,50.0,51.0,52.0],"U25_F":[17.0,18.0,19.0,20.0,21.0,22.0,23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0],"25_29_M":[25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0,44.0,45.0,46.0,47.0,48.0,49.0,50.0],"25_29_F":[15.0,16.0,17.0,18.0,19.0,20.0,21.0,22.0,23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0],"30_34_M":[23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0,44.0,45.0,46.0,47.0,48.0],"30_34_F":[13.0,14.0,15.0,16.0,17.0,18.0,19.0,20.0,21.0,22.0,23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0],"35_39_M":[21.0,22.0,23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0,44.0,45.0,46.0],"35_39_F":[11.0,12.0,13.0,14.0,15.0,16.0,17.0,18.0,19.0,20.0,21.0,22.0,23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0],"40_44_M":[19.0,20.0,21.0,22.0,23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0,44.0],"40_44_F":[9.0,10.0,11.0,12.0,13.0,14.0,15.0,16.0,17.0,18.0,19.0,20.0,21.0,22.0,23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0],"45_49_M":[17.0,18.0,19.0,20.0,21.0,22.0,23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0],"45_49_F":[7.0,8.0,9.0,10.0,11.0,12.0,13.0,14.0,15.0,16.0,17.0,18.0,19.0,20.0,21.0,22.0,23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0],"50_54_M":[15.0,16.0,17.0,18.0,19.0,20.0,21.0,22.0,23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0],"50_54_F":[5.0,6.0,7.0,8.0,9.0,10.0,11.0,12.0,13.0,14.0,15.0,16.0,17.0,18.0,19.0,20.0,21.0,22.0,23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0],"55_59_M":[13.0,14.0,15.0,16.0,17.0,18.0,19.0,20.0,21.0,22.0,23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0],"55_59_F":[3.0,4.0,5.0,6.0,7.0,8.0,9.0,10.0,11.0,12.0,13.0,14.0,15.0,16.0,17.0,18.0,19.0,20.0,21.0,22.0,23.0,24.0,25.0,26.0,27.0,28.0],"60_PLUS_M":[11.0,12.0,13.0,14.0,15.0,16.0,17.0,18.0,19.0,20.0,21.0,22.0,23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0],"60_PLUS_F":[1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0,9.0,10.0,11.0,12.0,13.0,14.0,15.0,16.0,17.0,18.0,19.0,20.0,21.0,22.0,23.0,24.0,25.0,26.0]}},"Situp_Lookup":{"points":[2.5,3.0,3.5,4.0,4.5,5.0,5.5,6.0,6.5,7.0,7.5,8.0,8.5,9.0,9.5,10.0,10.5,11.0,11.5,12.0,12.5,13.0,13.5,14.0,14.5,15.0],"data":{"U25_M":[33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0,44.0,45.0,46.0,47.0,48.0,49.0,50.0,51.0,52.0,53.0,54.0,55.0,56.0,57.0,58.0],"U25_F":[29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0,44.0,45.0,46.0,47.0,48.0,49.0,50.0,51.0,52.0,53.0,54.0],"25_29_M":[31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0,44.0,45.0,46.0,47.0,48.0,49.0,50.0,51.0,52.0,53.0,54.0,55.0,56.0],"25_29_F":[25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0,44.0,45.0,46.0,47.0,48.0,49.0,50.0],"30_34_M":[29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0,44.0,45.0,46.0,47.0,48.0,49.0,50.0,51.0,52.0,53.0,54.0],"30_34_F":[20.0,21.0,22.0,23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0,44.0,45.0],"35_39_M":[27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0,44.0,45.0,46.0,47.0,48.0,49.0,50.0,51.0,52.0],"35_39_F":[18.0,19.0,20.0,21.0,22.0,23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0],"40_44_M":[25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0,44.0,45.0,46.0,47.0,48.0,49.0,50.0],"40_44_F":[16.0,17.0,18.0,19.0,20.0,21.0,22.0,23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0],"45_49_M":[23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0,44.0,45.0,46.0,47.0,48.0],"45_49_F":[10.0,11.0,12.0,13.0,14.0,15.0,16.0,17.0,18.0,19.0,20.0,21.0,22.0,23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0],"50_54_M":[21.0,22.0,23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0,44.0,45.0,46.0],"50_54_F":[9.0,10.0,11.0,12.0,13.0,14.0,15.0,16.0,17.0,18.0,19.0,20.0,21.0,22.0,23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0],"55_59_M":[19.0,20.0,21.0,22.0,23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0,44.0],"55_59_F":[7.0,8.0,9.0,10.0,11.0,12.0,13.0,14.0,15.0,16.0,17.0,18.0,19.0,20.0,21.0,22.0,23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0],"60_PLUS_M":[17.0,18.0,19.0,20.0,21.0,22.0,23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0],"60_PLUS_F":[6.0,7.0,8.0,9.0,10.0,11.0,12.0,13.0,14.0,15.0,16.0,17.0,18.0,19.0,20.0,21.0,22.0,23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,31.0]}},"CLRC_Lookup":{"points":[2.5,3.0,3.5,4.0,4.5,5.0,5.5,6.0,6.5,7.0,7.5,8.0,8.5,9.0,9.5,10.0,10.5,11.0,11.5,12.0,12.5,13.0,13.5,14.0,14.5,15.0],"data":{"U25_M":[35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0,44.0,45.0,46.0,47.0,48.0,49.0,50.0,51.0,52.0,53.0,54.0,55.0,56.0,57.0,58.0,59.0,60.0],"U25_F":[33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0,44.0,45.0,46.0,47.0,48.0,49.0,50.0,51.0,52.0,53.0,54.0,55.0,56.0,57.0,58.0],"25_29_M":[33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0,44.0,45.0,46.0,47.0,48.0,49.0,50.0,51.0,52.0,53.0,54.0,55.0,56.0,57.0,58.0],"25_29_F":[31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0,44.0,45.0,46.0,47.0,48.0,49.0,50.0,51.0,52.0,53.0,54.0,55.0,56.0],"30_34_M":[31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0,44.0,45.0,46.0,47.0,48.0,49.0,50.0,51.0,52.0,53.0,54.0,55.0,56.0],"30_34_F":[29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0,44.0,45.0,46.0,47.0,48.0,49.0,50.0,51.0,52.0,53.0,54.0],"35_39_M":[29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0,44.0,45.0,46.0,47.0,48.0,49.0,50.0,51.0,52.0,53.0,54.0],"35_39_F":[27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0,44.0,45.0,46.0,47.0,48.0,49.0,50.0,51.0,52.0],"40_44_M":[27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0,44.0,45.0,46.0,47.0,48.0,49.0,50.0,51.0,52.0],"40_44_F":[25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0,44.0,45.0,46.0,47.0,48.0,49.0,50.0],"45_49_M":[25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0,44.0,45.0,46.0,47.0,48.0,49.0,50.0],"45_49_F":[23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0,44.0,45.0,46.0,47.0,48.0],"50_54_M":[23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0,44.0,45.0,46.0,47.0,48.0],"50_54_F":[21.0,22.0,23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0,44.0,45.0,46.0],"55_59_M":[21.0,22.0,23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0,44.0,45.0,46.0],"55_59_F":[19.0,20.0,21.0,22.0,23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0,44.0],"60_PLUS_M":[19.0,20.0,21.0,22.0,23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0,43.0,44.0],"60_PLUS_F":[17.0,18.0,19.0,20.0,21.0,22.0,23.0,24.0,25.0,26.0,27.0,28.0,29.0,30.0,31.0,32.0,33.0,34.0,35.0,36.0,37.0,38.0,39.0,40.0,41.0,42.0]}},"Plank_Lookup":{"points":[2.5,3.0,3.5,4.0,4.5,5.0,5.5,6.0,6.5,7.0,7.5,8.0,8.5,9.0,9.5,10.0,10.5,11.0,11.5,12.0,12.5,13.0,13.5,14.0,14.5,15.0],"data":{"U25_M":[95.0,100.0,105.0,110.0,115.0,120.0,125.0,130.0,135.0,140.0,145.0,150.0,155.0,160.0,165.0,170.0,175.0,180.0,185.0,190.0,195.0,200.0,205.0,210.0,215.0,220.0],"U25_F":[90.0,95.0,100.0,105.0,110.0,115.0,120.0,125.0,130.0,135.0,140.0,145.0,150.0,155.0,160.0,165.0,170.0,175.0,180.0,185.0,190.0,195.0,200.0,205.0,210.0,215.0],"25_29_M":[90.0,95.0,100.0,105.0,110.0,115.0,120.0,125.0,130.0,135.0,140.0,145.0,150.0,155.0,160.0,165.0,170.0,175.0,180.0,185.0,190.0,195.0,200.0,205.0,210.0,215.0],"25_29_F":[85.0,90.0,95.0,100.0,105.0,110.0,115.0,120.0,125.0,130.0,135.0,140.0,145.0,150.0,155.0,160.0,165.0,170.0,175.0,180.0,185.0,190.0,195.0,200.0,205.0,210.0],"30_34_M":[85.0,90.0,95.0,100.0,105.0,110.0,115.0,120.0,125.0,130.0,135.0,140.0,145.0,150.0,155.0,160.0,165.0,170.0,175.0,180.0,185.0,190.0,195.0,200.0,205.0,210.0],"30_34_F":[80.0,85.0,90.0,95.0,100.0,105.0,110.0,115.0,120.0,125.0,130.0,135.0,140.0,145.0,150.0,155.0,160.0,165.0,170.0,175.0,180.0,185.0,190.0,195.0,200.0,205.0],"35_39_M":[80.0,85.0,90.0,95.0,100.0,105.0,110.0,115.0,120.0,125.0,130.0,135.0,140.0,145.0,150.0,155.0,160.0,165.0,170.0,175.0,180.0,185.0,190.0,195.0,200.0,205.0],"35_39_F":[75.0,80.0,85.0,90.0,95.0,100.0,105.0,110.0,115.0,120.0,125.0,130.0,135.0,140.0,145.0,150.0,155.0,160.0,165.0,170.0,175.0,180.0,185.0,190.0,195.0,200.0],"40_44_M":[75.0,80.0,85.0,90.0,95.0,100.0,105.0,110.0,115.0,120.0,125.0,130.0,135.0,140.0,145.0,150.0,155.0,160.0,165.0,170.0,175.0,180.0,185.0,190.0,195.0,200.0],"40_44_F":[70.0,75.0,80.0,85.0,90.0,95.0,100.0,105.0,110.0,115.0,120.0,125.0,130.0,135.0,140.0,145.0,150.0,155.0,160.0,165.0,170.0,175.0,180.0,185.0,190.0,195.0],"45_49_M":[70.0,75.0,80.0,85.0,90.0,95.0,100.0,105.0,110.0,115.0,120.0,125.0,130.0,135.0,140.0,145.0,150.0,155.0,160.0,165.0,170.0,175.0,180.0,185.0,190.0,195.0],"45_49_F":[65.0,70.0,75.0,80.0,85.0,90.0,95.0,100.0,105.0,110.0,115.0,120.0,125.0,130.0,135.0,140.0,145.0,150.0,155.0,160.0,165.0,170.0,175.0,180.0,185.0,190.0],"50_54_M":[65.0,70.0,75.0,80.0,85.0,90.0,95.0,100.0,105.0,110.0,115.0,120.0,125.0,130.0,135.0,140.0,145.0,150.0,155.0,160.0,165.0,170.0,175.0,180.0,185.0,190.0],"50_54_F":[60.0,65.0,70.0,75.0,80.0,85.0,90.0,95.0,100.0,105.0,110.0,115.0,120.0,125.0,130.0,135.0,140.0,145.0,150.0,155.0,160.0,165.0,170.0,175.0,180.0,185.0],"55_59_M":[60.0,65.0,70.0,75.0,80.0,85.0,90.0,95.0,100.0,105.0,110.0,115.0,120.0,125.0,130.0,135.0,140.0,145.0,150.0,155.0,160.0,165.0,170.0,175.0,180.0,185.0],"55_59_F":[55.0,60.0,65.0,70.0,75.0,80.0,85.0,90.0,95.0,100.0,105.0,110.0,115.0,120.0,125.0,130.0,135.0,140.0,145.0,150.0,155.0,160.0,165.0,170.0,175.0,180.0],"60_PLUS_M":[55.0,60.0,65.0,70.0,75.0,80.0,85.0,90.0,95.0,100.0,105.0,110.0,115.0,120.0,125.0,130.0,135.0,140.0,145.0,150.0,155.0,160.0,165.0,170.0,175.0,180.0],"60_PLUS_F":[50.0,55.0,60.0,65.0,70.0,75.0,80.0,85.0,90.0,95.0,100.0,105.0,110.0,115.0,120.0,125.0,130.0,135.0,140.0,145.0,150.0,155.0,160.0,165.0,170.0,175.0]}},"HAMR_Lookup":{"points":[35.0,35.5,36.0,36.5,37.0,37.5,38.0,38.5,39.0,40.0,41.0,42.0,43.0,44.0,45.0,46.0,47.0,48.0,49.0,49.5,50.0],"data":{"U25_M":[42.0,44.0,46.0,47.0,49.0,51.0,52.0,54.0,56.0,58.0,60.0,63.0,65.0,67.0,70.0,72.0,75.0,78.0,81.0,84.0,87.0],"U25_F":[21.0,23.0,24.0,26.0,28.0,29.0,31.0,33.0,35.0,37.0,39.0,41.0,44.0,46.0,49.0,52.0,55.0,58.0,61.0,65.0,68.0],"25_29_M":[42.0,43.0,45.0,46.0,48.0,50.0,52.0,53.0,55.0,57.0,59.0,62.0,64.0,66.0,69.0,71.0,74.0,76.0,79.0,82.0,85.0],"25_29_F":[20.0,22.0,23.0,25.0,26.0,28.0,30.0,32.0,34.0,36.0,38.0,40.0,42.0,44.0,47.0,50.0,52.0,55.0,58.0,62.0,65.0],"30_34_M":[38.0,39.0,41.0,43.0,44.0,46.0,48.0,50.0,52.0,54.0,56.0,59.0,61.0,63.0,66.0,69.0,72.0,75.0,78.0,81.0,84.0],"30_34_F":[19.0,20.0,22.0,23.0,25.0,26.0,28.0,30.0,32.0,34.0,36.0,38.0,40.0,43.0,45.0,48.0,51.0,53.0,57.0,60.0,63.0],"35_39_M":[36.0,37.0,39.0,40.0,42.0,44.0,46.0,48.0,50.0,52.0,54.0,56.0,59.0,61.0,64.0,66.0,69.0,72.0,75.0,79.0,82.0],"35_39_F":[18.0,20.0,21.0,23.0,24.0,26.0,28.0,29.0,31.0,33.0,35.0,37.0,40.0,42.0,45.0,47.0,50.0,53.0,56.0,60.0,63.0],"40_44_M":[32.0,34.0,36.0,37.0,39.0,41.0,43.0,45.0,47.0,49.0,51.0,53.0,56.0,58.0,61.0,64.0,67.0,70.0,73.0,77.0,81.0],"40_44_F":[17.0,19.0,20.0,21.0,23.0,24.0,26.0,28.0,30.0,31.0,33.0,35.0,38.0,40.0,42.0,45.0,47.0,50.0,53.0,56.0,59.0],"45_49_M":[31.0,32.0,34.0,36.0,37.0,39.0,41.0,43.0,45.0,47.0,49.0,51.0,53.0,56.0,58.0,61.0,64.0,67.0,70.0,73.0,77.0],"45_49_F":[16.0,18.0,19.0,20.0,22.0,23.0,25.0,27.0,29.0,30.0,32.0,34.0,37.0,39.0,41.0,44.0,46.0,49.0,52.0,55.0,58.0],"50_54_M":[30.0,31.0,32.0,34.0,35.0,37.0,39.0,40.0,42.0,44.0,46.0,48.0,50.0,53.0,55.0,57.0,60.0,62.0,65.0,68.0,71.0],"50_54_F":[14.0,16.0,17.0,18.0,20.0,21.0,23.0,25.0,26.0,28.0,30.0,32.0,35.0,37.0,39.0,42.0,44.0,47.0,50.0,53.0,57.0],"55_59_M":[27.0,28.0,30.0,31.0,33.0,34.0,36.0,38.0,40.0,41.0,43.0,45.0,48.0,50.0,52.0,55.0,57.0,60.0,63.0,66.0,69.0],"55_59_F":[13.0,14.0,15.0,17.0,18.0,20.0,21.0,23.0,25.0,26.0,28.0,30.0,32.0,34.0,37.0,39.0,42.0,44.0,47.0,50.0,53.0],"60_PLUS_M":[26.0,27.0,28.0,30.0,31.0,33.0,34.0,36.0,38.0,39.0,41.0,43.0,45.0,47.0,49.0,52.0,54.0,56.0,59.0,62.0,65.0],"60_PLUS_F":[11.0,12.0,13.0,14.0,17.0,18.0,19.0,20.0,22.0,24.0,26.0,27.0,29.0,32.0,34.0,36.0,38.0,41.0,44.0,47.0,50.0]}},"Run_Compat":{"points":[50.0,49.5,49.0,48.0,47.0,46.0,45.0,44.0,43.0,42.0,41.0,40.0,39.0,38.5,38.0,37.5,37.0,36.5,36.0,35.5,35.0],"data":{"U25_M":[0.0,806.0,825.0,844.0,863.0,882.0,901.0,920.0,939.0,958.0,977.0,996.0,1015.0,1034.0,1053.0,1072.0,1091.0,1110.0,1129.0,1148.0,1177.0],"U25_F":[0.0,931.0,961.0,990.0,1020.0,1050.0,1079.0,1109.0,1139.0,1168.0,1198.0,1228.0,1257.0,1287.0,1316.0,1346.0,1376.0,1405.0,1435.0,1465.0,1494.0],"25_29_M":[0.0,816.0,835.0,854.0,873.0,892.0,911.0,930.0,949.0,968.0,987.0,1006.0,1025.0,1044.0,1063.0,1082.0,1101.0,1120.0,1139.0,1158.0,1177.0],"25_29_F":[0.0,956.0,985.0,1015.0,1044.0,1073.0,1102.0,1132.0,1161.0,1190.0,1219.0,1249.0,1278.0,1307.0,1336.0,1366.0,1395.0,1424.0,1453.0,1483.0,1512.0],"30_34_M":[0.0,823.0,844.0,865.0,886.0,907.0,929.0,950.0,971.0,992.0,1013.0,1034.0,1055.0,1076.0,1097.0,1118.0,1140.0,1161.0,1182.0,1203.0,1224.0],"30_34_F":[0.0,971.0,1001.0,1032.0,1062.0,1092.0,1122.0,1153.0,1183.0,1213.0,1243.0,1274.0,1304.0,1334.0,1364.0,1395.0,1425.0,1455.0,1485.0,1516.0,1546.0],"35_39_M":[0.0,837.0,859.0,881.0,903.0,925.0,947.0,969.0,991.0,1013.0,1035.0,1057.0,1079.0,1101.0,1123.0,1145.0,1167.0,1189.0,1211.0,1233.0,1255.0],"35_39_F":[0.0,973.0,1004.0,1035.0,1066.0,1097.0,1128.0,1158.0,1189.0,1220.0,1251.0,1282.0,1313.0,1344.0,1375.0,1406.0,1437.0,1467.0,1498.0,1529.0,1560.0],"40_44_M":[0.0,846.0,870.0,894.0,918.0,942.0,966.0,990.0,1014.0,1038.0,1062.0,1086.0,1109.0,1133.0,1157.0,1181.0,1205.0,1229.0,1253.0,1277.0,1301.0],"40_44_F":[0.0,1006.0,1036.0,1067.0,1097.0,1127.0,1158.0,1188.0,1218.0,1249.0,1279.0,1310.0,1340.0,1370.0,1401.0,1431.0,1461.0,1492.0,1522.0,1552.0,1583.0],"45_49_M":[0.0,871.0,895.0,919.0,943.0,966.0,990.0,1014.0,1038.0,1062.0,1086.0,1110.0,1133.0,1157.0,1181.0,1205.0,1229.0,1253.0,1276.0,1300.0,1324.0],"45_49_F":[0.0,1016.0,1047.0,1078.0,1109.0,1140.0,1171.0,1202.0,1233.0,1264.0,1295.0,1326.0,1357.0,1388.0,1419.0,1450.0,1481.0,1512.0,1543.0,1574.0,1605.0],"50_54_M":[0.0,910.0,933.0,956.0,979.0,1002.0,1025.0,1048.0,1071.0,1094.0,1117.0,1141.0,1164.0,1187.0,1210.0,1233.0,1256.0,1279.0,1302.0,1325.0,1348.0],"50_54_F":[0.0,1031.0,1064.0,1097.0,1129.0,1162.0,1195.0,1228.0,1260.0,1293.0,1326.0,1359.0,1391.0,1424.0,1457.0,1490.0,1522.0,1555.0,1588.0,1621.0,1653.0],"55_59_M":[0.0,929.0,953.0,978.0,1002.0,1027.0,1051.0,1075.0,1100.0,1124.0,1149.0,1173.0,1197.0,1222.0,1246.0,1271.0,1295.0,1319.0,1344.0,1368.0,1393.0],"55_59_F":[0.0,1064.0,1097.0,1130.0,1163.0,1195.0,1228.0,1261.0,1294.0,1327.0,1360.0,1393.0,1425.0,1458.0,1491.0,1524.0,1557.0,1590.0,1622.0,1655.0,1688.0],"60_PLUS_M":[0.0,1019.0,1040.0,1061.0,1082.0,1103.0,1125.0,1146.0,1167.0,1188.0,1209.0,1230.0,1251.0,1272.0,1293.0,1314.0,1336.0,1348.0,1357.0,1399.0,1420.0],"60_PLUS_F":[0.0,1101.0,1135.0,1169.0,1203.0,1237.0,1271.0,1305.0,1339.0,1373.0,1407.0,1441.0,1475.0,1509.0,1543.0,1577.0,1611.0,1645.0,1679.0,1713.0,1747.0]},"cutoff":{"U25_M":1185.0,"U25_F":1523.0,"25_29_M":1195.0,"25_29_F":1540.0,"30_34_M":1244.0,"30_34_F":1575.0,"35_39_M":1276.0,"35_39_F":1590.0,"40_44_M":1324.0,"40_44_F":1612.0,"45_49_M":1347.0,"45_49_F":1635.0,"50_54_M":1370.0,"50_54_F":1685.0,"55_59_M":1416.0,"55_59_F":1720.0,"60_PLUS_M":1440.0,"60_PLUS_F":1780.0}},"WHtR":[[0.0,20.0],[0.5,19.0],[0.51,18.0],[0.52,17.0],[0.53,16.0],[0.54,15.0],[0.55,12.5],[0.56,10.0],[0.57,7.5],[0.58,5.0],[0.59,2.5],[0.6,0.0]]};
 
@@ -292,9 +307,35 @@ function fmt(n){return Number(n).toFixed(1).replace(/\.0$/,"")}
 function rating(total){return total>=90?"Excellent":total>=75?"Pass":"Fail"}
 
 function toggleCore(prefix=""){const ev=$(prefix+"coreEvent").value;$(prefix+"coreRepsWrap").classList.toggle("hidden",ev==="Forearm Plank");$(prefix+"plankWrap").classList.toggle("hidden",ev!=="Forearm Plank")}
-function toggleCardio(prefix=""){const ev=$(prefix+"cardioEvent").value;$(prefix+"runWrap").classList.toggle("hidden",ev==="HAMR");$(prefix+"hamrWrap").classList.toggle("hidden",ev!=="HAMR")}
+function toggleCardio(prefix){
+ prefix=prefix||"";
+ const ev=$(prefix+"cardioEvent").value;
+ const isHamr=ev==="HAMR";
+ const isWalk=ev==="2 km Walk";
+ $(prefix+"runWrap").classList.toggle("hidden",isHamr||isWalk);
+ $(prefix+"hamrWrap").classList.toggle("hidden",!isHamr);
+ const walk=$(prefix+"walkWrap");
+ if(walk) walk.classList.toggle("hidden",!isWalk);
+ if(!prefix){
+  const help=$("walkHelp");
+  if(help) help.classList.toggle("hidden",!isWalk);
+ }
+}
 $("coreEvent").addEventListener("change",()=>toggleCore(""));
 $("cardioEvent").addEventListener("change",()=>toggleCardio(""));
+function setDisabled(ids,on){
+ for(var i=0;i<ids.length;i++){
+  var el=$(ids[i]);
+  if(el) el.disabled=!!on;
+ }
+}
+function toggleExempt(){
+ setDisabled(["height","waist"],$("exBody").checked);
+ setDisabled(["strengthEvent","strengthResult"],$("exStrength").checked);
+ setDisabled(["coreEvent","coreResult","plankMin","plankSec"],$("exCore").checked);
+ setDisabled(["cardioEvent","runMin","runSec","hamr","walkMin","walkSec"],$("exCardio").checked);
+}
+["exBody","exStrength","exCore","exCardio"].forEach(function(id){$(id).addEventListener("change",toggleExempt);});
 
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{
  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));b.classList.add("active");
@@ -303,18 +344,117 @@ document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{
 
 $("calculate").addEventListener("click",()=>{
  $("calcMsg").textContent="";$("calcResults").classList.add("hidden");
- const age=num("age"),height=num("height"),waist=num("waist"),sr=num("strengthResult");
- if(age===null||height===null||waist===null||sr===null||height<=0||waist<=0){$("calcMsg").textContent="Enter age, height, waist, and strength result.";return}
- const k=key(age,$("sex").value), ratio=waist/height;
- const ce=$("coreEvent").value, cv=ce==="Forearm Plank"?(num("plankMin")??0)*60+(num("plankSec")??0):num("coreResult");
- const ae=$("cardioEvent").value, av=ae==="HAMR"?num("hamr"):(num("runMin")??0)*60+(num("runSec")??0);
- if(cv===null||av===null){$("calcMsg").textContent="Enter your core and cardio result.";return}
- const ws=whtrScore(ratio),ss=strengthScore($("strengthEvent").value,sr,k),cs=coreScore(ce,cv,k),as=cardioScore(ae,av,k),total=ws+ss+cs+as;
- $("wScore").textContent=fmt(ws)+" pts";$("sScore").textContent=fmt(ss)+" pts";$("cScore").textContent=fmt(cs)+" pts";$("aScore").textContent=fmt(as)+" pts";
- const floorsMet=ss>=2.5&&cs>=2.5&&as>=35;
- const rt=!floorsMet||total<75?"Fail":total>=90?"Excellent":"Pass";
- $("totalScore").textContent=fmt(total);$("rating").textContent=rt;$("rating").className="rating "+(rt==="Fail"?"bad":"ok");
- if(!floorsMet) $("calcMsg").textContent="Total points alone are not enough: each strength/core event must meet its 2.5-point minimum and cardio must meet its 35-point minimum.";
+ const age=num("age");
+ if(age===null){$("calcMsg").textContent="Enter age.";return}
+ const sex=$("sex").value;
+ const k=key(age,sex);
+ const exBody=$("exBody").checked, exStr=$("exStrength").checked, exCore=$("exCore").checked, exCardio=$("exCardio").checked;
+ const ae=$("cardioEvent").value;
+ const isWalk=ae==="2 km Walk";
+ let ws=null, ss=null, cs=null, as=null;
+ let walkPassed=false, walkFailed=false, walkLimit=null, walkTime=null;
+
+ if(!exBody){
+  const height=num("height"), waist=num("waist");
+  if(height===null||waist===null||height<=0||waist<=0){$("calcMsg").textContent="Enter height and waist, or mark body composition exempt.";return}
+  ws=whtrScore(waist/height);
+ }
+ if(!exStr){
+  const sr=num("strengthResult");
+  if(sr===null){$("calcMsg").textContent="Enter a strength result, or mark strength exempt.";return}
+  ss=strengthScore($("strengthEvent").value,sr,k);
+ }
+ if(!exCore){
+  const ce=$("coreEvent").value;
+  let cv;
+  if(ce==="Forearm Plank"){
+   const pm=num("plankMin"), ps=num("plankSec");
+   if(pm===null&&ps===null){$("calcMsg").textContent="Enter a core result, or mark core exempt.";return}
+   cv=(pm===null?0:pm)*60+(ps===null?0:ps);
+  }else{
+   cv=num("coreResult");
+   if(cv===null){$("calcMsg").textContent="Enter a core result, or mark core exempt.";return}
+  }
+  cs=coreScore(ce,cv,k);
+ }
+ if(isWalk&&!exCardio){
+  const wm=num("walkMin"), wsec=num("walkSec");
+  if(wm===null&&wsec===null){$("calcMsg").textContent="Enter the 2 km walk time, or mark cardio exempt.";return}
+  walkTime=(wm===null?0:wm)*60+(wsec===null?0:wsec);
+  walkLimit=PfraLogic.pfraWalkMaxSeconds(age,sex);
+  const ok=PfraLogic.pfraWalkPassed(age,sex,walkTime);
+  if(ok===null){$("calcMsg").textContent="Enter age, gender, and a 2 km walk time.";return}
+  walkPassed=!!ok;
+  walkFailed=!ok;
+ }else if(!exCardio){
+  let av;
+  if(ae==="HAMR"){
+   av=num("hamr");
+   if(av===null){$("calcMsg").textContent="Enter HAMR shuttles, or mark cardio exempt.";return}
+  }else{
+   const rm=num("runMin"), rs=num("runSec");
+   if(rm===null&&rs===null){$("calcMsg").textContent="Enter a 2-mile time, or mark cardio exempt.";return}
+   av=(rm===null?0:rm)*60+(rs===null?0:rs);
+  }
+  as=cardioScore(ae,av,k);
+ }
+
+ const result=PfraLogic.pfraAssess({
+  body:ws,strength:ss,core:cs,cardio:as,
+  exempt:{body:exBody,strength:exStr,core:exCore,cardio:exCardio},
+  walkPassed:walkPassed,walkFailed:walkFailed
+ });
+
+ function paintPts(id,row){
+  if(!row||row.status==="exempt"){$(id).textContent="Exempt";return}
+  if(row.status==="missing"){$(id).textContent="—";return}
+  $(id).textContent=fmt(row.pts)+" pts";
+ }
+ result.breakdown.forEach(function(row){
+  if(row.id==="body") paintPts("wScore",row);
+  if(row.id==="strength") paintPts("sScore",row);
+  if(row.id==="core") paintPts("cScore",row);
+  if(row.id==="cardio"){
+   if(walkFailed){
+    $("aScore").textContent="Walk fail ("+PfraLogic.pfraFmtMmss(walkTime)+"; limit "+PfraLogic.pfraFmtMmss(walkLimit)+")";
+   }else if(walkPassed){
+    $("aScore").textContent="Walk pass ("+PfraLogic.pfraFmtMmss(walkTime)+"; limit "+PfraLogic.pfraFmtMmss(walkLimit)+")";
+   }else paintPts("aScore",row);
+  }
+ });
+
+ if(result.composite==null) $("totalScore").textContent="—";
+ else $("totalScore").textContent=fmt(result.composite);
+ $("rating").textContent=result.label||result.rating||"";
+ $("rating").className="rating "+(result.rating==="Fail"||result.rating==="None"?"bad":"ok");
+
+ const notes=[];
+ if(result.basis){
+  let detail="";
+  if(result.possible>0&&result.composite!=null){
+   detail=" ("+fmt(result.earned)+" of "+fmt(result.possible)+" points possible)";
+  }
+  $("scoreBasis").textContent=result.basis+detail;
+ }else{
+  $("scoreBasis").textContent="";
+ }
+ if(walkPassed&&walkLimit!=null){
+  notes.push("2 km walk passed at "+PfraLogic.pfraFmtMmss(walkTime)+" (maximum "+PfraLogic.pfraFmtMmss(walkLimit)+").");
+ }
+ if(walkFailed&&walkLimit!=null){
+  notes.push("2 km walk time "+PfraLogic.pfraFmtMmss(walkTime)+" is slower than the maximum "+PfraLogic.pfraFmtMmss(walkLimit)+" for this age and sex (AFMAN 36-2905, Table 3.1).");
+ }
+ for(let i=0;i<result.notes.length;i++) notes.push(result.notes[i]);
+ const box=$("scoreNotes");
+ while(box.firstChild) box.removeChild(box.firstChild);
+ for(let j=0;j<notes.length;j++){
+  const para=document.createElement("p");
+  para.textContent=notes[j];
+  box.appendChild(para);
+ }
+ if(!result.floorsMet&&!walkFailed&&result.rating==="Fail"){
+  $("calcMsg").textContent="Total points alone are not enough: each assessed strength/core event must meet its 2.5-point minimum and an assessed 2-mile run or HAMR must meet its 35-point minimum.";
+ }
  $("calcResults").classList.remove("hidden");
 });
 
