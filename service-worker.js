@@ -1,4 +1,4 @@
-const CACHE_NAME = "efc-tools-v31";
+const CACHE_NAME = "efc-tools-v32";
 
 const CORE_FILES = [
   // Main EFC landing page
@@ -19,6 +19,7 @@ const CORE_FILES = [
   "./Facility%20Manager/FAC/",
   "./Facility%20Manager/FAC/index.html",
   "./Facility%20Manager/FAC/pfra_calculator.html",
+  "./Facility%20Manager/FAC/pfra-logic.js",
 
   // Fitness Access
   "./Facility%20Manager/Apps/Fitness%20Access/fitness-access.html",
