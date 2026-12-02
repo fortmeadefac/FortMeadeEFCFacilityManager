@@ -85,6 +85,11 @@ button:disabled { opacity: .45; cursor: default; }
 .io-message { min-height: 20px; margin: 10px 0 0; font-size: 14px; font-weight: bold; color: #8a1f1f; }
 .io-message.good { color: #26834a; }
 #ioMessage { margin: 0 0 8px; min-height: 0; }
+.io-auto-label { display: block; margin-bottom: 6px; font-weight: bold; font-size: 14px; }
+.io-auto-tag { display: inline-block; background: #e2e8f0; color: #334155; font-size: 11px; border-radius: 999px; padding: 1px 7px; margin-left: 4px; vertical-align: middle; }
+.io-auto-field { width: 100%; padding: 12px; border: 1px dashed #9fb3c8; border-radius: 8px; font-size: 16px; background: #f1f5f9; color: #0b1f33; min-height: 46px; }
+.io-auto-field.empty { color: #64748b; }
+.io-auto-warn { color: #8a3f05; font-weight: bold; }
 .tab-needs { background: #ffe9a8; }
 .io-needs-banner { display: block; width: 100%; text-align: left; background: #fff4d6; border: 2px solid #e0b040; color: #5a3d00; border-radius: 12px; padding: 12px 14px; font: inherit; font-size: 15px; font-weight: bold; margin: 0 0 14px; cursor: pointer; }
 .io-needs-banner span { display: block; font-weight: normal; font-size: 13px; margin-top: 2px; }
@@ -182,10 +187,20 @@ body.efc-locked>:not(#efcGate){display:none!important}
 <div class="form-group"><label for="fArea">Work area <span class="req">*</span></label><select id="fArea"><option value="">Choose</option><option>FAC</option><option>EFC AM</option><option>EFC PM</option></select></div>
 <div class="form-group"><label for="fType">Member type</label><select id="fType"><option value="">Not set</option><option>Augmentee</option><option>EFC Staff</option><option>Other</option></select></div>
 <div class="form-group"><label for="fUnit">Unit</label><input id="fUnit" type="text" maxlength="60" autocomplete="off" placeholder="Optional"></div>
-<div class="form-group"><label for="fIncoming">Incoming date <span class="req" id="fIncomingReq">*</span></label><input id="fIncoming" type="date"></div>
-<div class="form-group"><label for="fOutbound">Outbound date</label><input id="fOutbound" type="date"><div class="form-help">Their last day is the day before.</div></div>
-<div class="form-group"><label for="fIndoc1">Indoc Day 1</label><input id="fIndoc1" type="date"></div>
-<div class="form-group"><label for="fIndoc2">Indoc Day 2</label><input id="fIndoc2" type="date"></div>
+<div class="form-group"><label for="fIncoming">Incoming date <span class="req" id="fIncomingReq">*</span></label><input id="fIncoming" type="date" onchange="updateOutboundPreview()" oninput="updateOutboundPreview()"></div>
+<div class="form-group"><label for="fIndoc1">Indoc Day 1</label><input id="fIndoc1" type="date" onchange="updateOutboundPreview()" oninput="updateOutboundPreview()"></div>
+<div class="form-group"><label for="fIndoc2">Indoc Day 2</label><input id="fIndoc2" type="date" onchange="updateOutboundPreview()" oninput="updateOutboundPreview()"></div>
+<div class="form-group" id="fOutboundAutoWrap">
+<span class="io-auto-label" id="fOutboundLabel">Outbound date <span class="io-auto-tag">Auto</span></span>
+<div class="io-auto-field" id="fOutboundAuto" role="status" aria-labelledby="fOutboundLabel"></div>
+<div class="form-help">The day before Indoc Day 2, or the Friday before when Indoc Day 2 is a Monday. Their last day is the day before.</div>
+<div class="form-help io-auto-warn" id="fOutboundWarn" style="display:none"></div>
+</div>
+<div class="form-group" id="fOutboundManualWrap">
+<label for="fOutbound">Outbound date</label>
+<input id="fOutbound" type="date">
+<div class="form-help">Optional when there is no Indoc Day 2. Their last day is the day before.</div>
+</div>
 <div class="form-group full"><label for="fNotes">Notes</label><textarea id="fNotes" maxlength="500" placeholder="Optional. No ID numbers."></textarea></div>
 </div>
 <button type="button" class="button primary" id="ioSave" onclick="saveForm()">Save</button>
@@ -574,12 +589,32 @@ function openForm(r, fromStaff) {
     $("fIncoming").value = r ? r.incomingDate : "";
     $("fIndoc1").value = r ? r.indocDay1 : "";
     $("fIndoc2").value = r ? r.indocDay2 : "";
-    $("fOutbound").value = r ? r.outboundDate : "";
     $("fNotes").value = r ? r.notes : "";
+    $("fOutbound").value = (r && !L.validYmd(r.indocDay2) && r.outboundDate) ? r.outboundDate : "";
+    updateOutboundPreview();
     setMessage("ioFormMessage", "");
     $("ioForm").style.display = "";
     $("ioAddButton").style.display = "none";
     $("ioForm").scrollIntoView();
+}
+/* Auto outbound when Indoc Day 2 is set; otherwise a typable date field. */
+function updateOutboundPreview() {
+    var d2 = $("fIndoc2").value, inc = $("fIncoming").value;
+    var auto = L.validYmd(d2);
+    var out = auto ? L.autoOutbound(d2) : "";
+    $("fOutboundAutoWrap").style.display = auto ? "" : "none";
+    $("fOutboundManualWrap").style.display = auto ? "none" : "";
+    var box = $("fOutboundAuto"), warn = $("fOutboundWarn");
+    if (auto) {
+        box.textContent = out ? shortDate(out) + (L.ok(ioToday) ? " (" + relative(out) + ")" : "") : "";
+        box.className = "io-auto-field" + (out ? "" : " empty");
+    }
+    var msg = "";
+    var stored = ioEditing ? ioEditing.storedOutboundDate : "";
+    if (auto && out && inc && out <= inc) msg = "This is not after the incoming date. Check the dates.";
+    else if (auto && out && stored && stored !== out) msg = "Was " + shortDate(stored) + ". Saving updates it to the day before Indoc Day 2 (or the Friday before, if Indoc Day 2 is a Monday).";
+    warn.textContent = msg;
+    warn.style.display = msg ? "" : "none";
 }
 function closeForm() { ioEditing = null; ioFormStaffId = ""; $("ioForm").style.display = "none"; renderAll(); }
 function saveForm() {
@@ -589,8 +624,10 @@ function saveForm() {
         rank: $("fRank").value, name: $("fName").value, sex: $("fSex").value, area: $("fArea").value,
         memberType: $("fType").value, unit: $("fUnit").value,
         incomingDate: $("fIncoming").value, indocDay1: $("fIndoc1").value, indocDay2: $("fIndoc2").value,
-        outboundDate: $("fOutbound").value, notes: $("fNotes").value
+        notes: $("fNotes").value
     };
+    var autoOut = L.validYmd(p.indocDay2) ? L.autoOutbound(p.indocDay2) : "";
+    if (!autoOut) p.outboundDate = $("fOutbound").value;
     if (ioEditing) { p.id = ioEditing.id; p.expectedUpdatedAt = ioEditing.updatedAt; }
     else if (ioFormStaffId) p.staffId = ioFormStaffId;
     var linked = !!ioFormStaffId || !!(ioEditing && ioEditing.staffId);
@@ -603,7 +640,9 @@ function saveForm() {
     if (missing.length) { setMessage("ioFormMessage", "Enter the " + missing.join(", ") + "."); return; }
     if (p.indocDay2 && !p.indocDay1) { setMessage("ioFormMessage", "Enter Indoc Day 1 before Day 2."); return; }
     if (p.indocDay1 && p.indocDay2 && p.indocDay2 < p.indocDay1) { setMessage("ioFormMessage", "Indoc Day 2 cannot be before Day 1."); return; }
-    if (p.outboundDate && p.incomingDate && p.outboundDate <= p.incomingDate) { setMessage("ioFormMessage", "Outbound date must be after the incoming date."); return; }
+    if (autoOut && p.incomingDate && autoOut <= p.incomingDate) { setMessage("ioFormMessage", "The outbound date (the day before Indoc Day 2, or the Friday before when Indoc Day 2 is a Monday) would be " + shortDate(autoOut) + ", which is not after the incoming date. Check the dates."); return; }
+    if (!autoOut && p.outboundDate && p.incomingDate && p.outboundDate <= p.incomingDate) { setMessage("ioFormMessage", "Outbound date must be after the incoming date."); return; }
+    if (!autoOut && p.outboundDate && p.indocDay1 && p.indocDay1 >= p.outboundDate) { setMessage("ioFormMessage", "Indoc must be before the outbound date."); return; }
     ioBusy = true;
     $("ioSave").disabled = true;
     setMessage("ioFormMessage", "Saving…", true);
@@ -672,6 +711,7 @@ function restore(a) {
 }
 function upsert(record) {
     var i;
+    record = L.normalize(record);
     for (i = 0; i < ioRecords.length; i++) if (ioRecords[i].id === record.id) { ioRecords[i] = record; return; }
     ioRecords.push(record);
 }
@@ -805,7 +845,9 @@ function loadList() {
             setMessage("ioMessage", data.message || "Could not load member tracking.");
             return;
         }
-        ioRecords = data.records || [];
+        ioRecords = [];
+        var recs = data.records || [], ri;
+        for (ri = 0; ri < recs.length; ri++) ioRecords.push(L.normalize(recs[ri]));
         ioMinimums = data.minimums || {};
         ioStaffToAdd = data.staffToAdd || [];
         ioArchivedStaff = data.archivedStaff || [];

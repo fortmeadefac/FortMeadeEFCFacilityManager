@@ -8,6 +8,9 @@
  *  - Staff added from the staff list may have no incoming date: they count as
  *    already here. Anyone without sex or work area is "needs details" and is
  *    left out of every list except Needs details, and out of staffing counts.
+ *  - Outbound date (Mai's rule): when Indoc Day 2 is set, the day before it,
+ *    except Monday Indoc 2 uses the Friday before (minus 3 days). Auto, not
+ *    typed. No Indoc Day 2: use the saved or typed outbound date (optional).
  *  - Status (first match wins):
  *      Departed      outbound date is today or earlier
  *      Incoming      today is before the incoming date
@@ -34,6 +37,37 @@
         var d = new Date(t);
         var m = d.getUTCMonth() + 1, day = d.getUTCDate();
         return d.getUTCFullYear() + "-" + (m < 10 ? "0" : "") + m + "-" + (day < 10 ? "0" : "") + day;
+    }
+    /* YYYY-MM-DD -> local Date at local midnight, with NO UTC shift.
+       (new Date("2026-12-09") would be UTC midnight = Dec 8 in Eastern time.) */
+    function parseLocalYmd(s) {
+        if (!ok(s)) return null;
+        var p = s.split("-");
+        var y = Number(p[0]), m = Number(p[1]), d = Number(p[2]);
+        var date = new Date(y, m - 1, d);
+        if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) return null;
+        return date;
+    }
+    function validYmd(s) { return parseLocalYmd(s) !== null; }
+    function weekday(s) { var t = toUtc(s); return t === null ? -1 : new Date(t).getUTCDay(); }
+    /* Indoc Day 2 -> outbound: day before, or Friday before when Indoc 2 is a Monday. */
+    function autoOutbound(s) {
+        if (!validYmd(s)) return "";
+        return addDays(s, weekday(s) === 1 ? -3 : -1);
+    }
+    /* Outbound date to show and count: computed from Indoc Day 2 when set, else the saved value. */
+    function outboundFor(r) {
+        if (!r) return "";
+        if (validYmd(r.indocDay2)) return autoOutbound(r.indocDay2);
+        return ok(r.outboundDate) ? r.outboundDate : "";
+    }
+    /* Copy of a record with outboundDate set by the rule; keeps the saved value as storedOutboundDate. */
+    function normalize(r) {
+        var out = {}, k;
+        for (k in r) if (Object.prototype.hasOwnProperty.call(r, k)) out[k] = r[k];
+        if (out.storedOutboundDate === undefined) out.storedOutboundDate = ok(r.outboundDate) ? r.outboundDate : "";
+        out.outboundDate = outboundFor(r);
+        return out;
     }
     function addDays(s, n) { var t = toUtc(s); return t === null ? "" : fromUtc(t + n * 86400000); }
     function daysBetween(a, b) {
@@ -106,7 +140,8 @@
     }
     return {
         SOON_DAYS: SOON_DAYS, AREAS: AREAS, SEXES: SEXES, WINDOWS: WINDOWS,
-        ok: ok, addDays: addDays, daysBetween: daysBetween, needsDetails: needsDetails,
+        ok: ok, addDays: addDays, parseLocalYmd: parseLocalYmd, validYmd: validYmd, weekday: weekday,
+        autoOutbound: autoOutbound, outboundFor: outboundFor, normalize: normalize, daysBetween: daysBetween, needsDetails: needsDetails,
         present: present, nextIndoc: nextIndoc, statusOf: statusOf,
         count: count, staffing: staffing
     };
