@@ -234,6 +234,7 @@ var ioRecords = [];
 var ioMinimums = {};
 var ioStaffToAdd = [];
 var ioArchivedStaff = [];
+var ioArchivedRecords = [];
 var ioFormStaffId = "";
 var ioMe = { canEdit: false, admin: false };
 var ioToday = "";
@@ -374,7 +375,7 @@ function renderSummary(staff) {
         banner.appendChild(document.createTextNode(needs + (needs === 1 ? " staff member needs" : " staff members need") + " details"));
         banner.appendChild(el("span", "", "Added from the staff list. Set sex and work area so they count toward staffing."));
     }
-    $("tabNEEDS").style.display = needs || ioTab === "NEEDS" || ioArchivedStaff.length ? "" : "none";
+    $("tabNEEDS").style.display = needs || ioTab === "NEEDS" || ioArchivedRecords.length || ioArchivedStaff.length ? "" : "none";
     $("tabNEEDS").textContent = "Needs details (" + needs + ")";
     $("tabNEEDS").className = "tab tab-needs" + (ioTab === "NEEDS" ? " active" : "");
     var tabs = ["INCOMING", "INDOC", "OUTBOUND", "ONSTATION", "DEPARTED"];
@@ -459,9 +460,10 @@ function renderList() {
         root.appendChild(ioTab === "NEEDS" ? renderNeedsCard(r) : renderCard(r));
         shown++;
     }
-    if (ioTab === "NEEDS" && ioMe.admin && ioArchivedStaff.length) {
-        root.appendChild(el("h3", "io-subhead", "Not tracked (" + ioArchivedStaff.length + ")"));
-        for (i = 0; i < ioArchivedStaff.length; i++) root.appendChild(renderArchivedStaff(ioArchivedStaff[i]));
+    if (ioTab === "NEEDS" && ioMe.admin && ioArchivedRecords.length) {
+        root.appendChild(el("h3", "io-subhead", "Archived (" + ioArchivedRecords.length + ")"));
+        root.appendChild(el("p", "io-sub", "Restore a record to put it back on the lists. Records stay in Google Sheets either way."));
+        for (i = 0; i < ioArchivedRecords.length; i++) root.appendChild(renderArchivedRecord(ioArchivedRecords[i]));
         shown++;
     }
     if (!shown) {
@@ -545,13 +547,23 @@ function renderNeedsCard(r) {
     }
     return card;
 }
-function renderArchivedStaff(a) {
+function renderArchivedRecord(a) {
     var card = el("div", "io-card");
-    card.appendChild(el("div", "io-name", (a.rank ? a.rank + " " : "") + a.name));
-    card.appendChild(el("div", "io-meta", "On the staff list but not tracked here."));
+    var title = el("div", "io-name", (a.rank ? a.rank + " " : "") + a.name);
+    if (a.area) title.appendChild(el("span", "io-pill area", a.area));
+    if (a.sex) title.appendChild(el("span", "io-pill", a.sex));
+    if (a.staffId) title.appendChild(el("span", "io-pill staff", "From staff list"));
+    card.appendChild(title);
+    var bits = [];
+    if (a.incomingDate) bits.push("Incoming " + shortDate(a.incomingDate));
+    if (a.outboundDate) bits.push("Outbound " + shortDate(a.outboundDate));
+    if (a.memberType) bits.push(a.memberType);
+    if (a.staffId && !a.area && !a.sex && !a.notes) bits.push("On the staff list but not tracked here.");
+    if (bits.length) card.appendChild(el("div", "io-meta", bits.join(" · ")));
+    if (a.notes) card.appendChild(el("div", "io-notes", a.notes));
     if (!ioOffline) {
         var actions = el("div", "io-actions");
-        actions.appendChild(actionButton("Restore", "", function () { restore(a); }));
+        actions.appendChild(actionButton("Restore", "primary", function () { restore(a); }));
         card.appendChild(actions);
     }
     return card;
@@ -687,7 +699,9 @@ function dismissStaff(v) {
     post({ action: "inoutDismissStaff", staffId: v.staffId }).then(function (data) {
         if (!data.success) { setMessage("ioMessage", data.message || "Could not update."); return; }
         dropStaffToAdd(v.staffId);
-        ioArchivedStaff.push({ id: data.record.id, rank: data.record.rank, name: data.record.name, staffId: v.staffId });
+        var dismissed = { id: data.record.id, rank: data.record.rank, name: data.record.name, staffId: v.staffId, notes: data.record.notes || "" };
+        ioArchivedStaff.push(dismissed);
+        ioArchivedRecords.push(dismissed);
         setMessage("ioMessage", v.name + " is not tracked.", true);
     }).catch(function (error) {
         if (error && error.authFailed) return;
@@ -703,6 +717,9 @@ function restore(a) {
         var keep = [], i;
         for (i = 0; i < ioArchivedStaff.length; i++) if (ioArchivedStaff[i].id !== a.id) keep.push(ioArchivedStaff[i]);
         ioArchivedStaff = keep;
+        keep = [];
+        for (i = 0; i < ioArchivedRecords.length; i++) if (ioArchivedRecords[i].id !== a.id) keep.push(ioArchivedRecords[i]);
+        ioArchivedRecords = keep;
         setMessage("ioMessage", "Restored " + a.name + ".", true);
     }).catch(function (error) {
         if (error && error.authFailed) return;
@@ -851,6 +868,7 @@ function loadList() {
         ioMinimums = data.minimums || {};
         ioStaffToAdd = data.staffToAdd || [];
         ioArchivedStaff = data.archivedStaff || [];
+        ioArchivedRecords = data.archivedRecords || data.archivedStaff || [];
         ioMe = data.me || { canEdit: false, admin: false };
         if (data.today) ioToday = data.today;
         setStatus("synced", "Synced with Google Sheets");
