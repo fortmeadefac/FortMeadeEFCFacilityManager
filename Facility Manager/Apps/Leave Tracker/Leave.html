@@ -1073,6 +1073,7 @@ const EFC_STAFF_TOKEN_KEY="efc-staff-token-v1";
 let efcLeaveAuthorized=false;
 let efcLeaveToken="";
 let efcLeaveOffline=false;
+let efcLeaveIsAdmin=false;
 // Network failure + recent verified session = offline mode (local data only).
 // A server rejection always locks the page. The server still checks the token on every save.
 async function efcVerifyLeaveSession(){
@@ -1081,6 +1082,7 @@ async function efcVerifyLeaveSession(){
   const s=await EFCStaffSession.validate(API_URL);
   if(!s.staff||s.staff.forceReset||!s.staff.roles.some(r=>["FAC","EFC","ADMIN"].includes(r)))throw Error("Not authorized.");
   efcLeaveToken=s.token;efcLeaveAuthorized=true;efcLeaveOffline=s.offline;
+  efcLeaveIsAdmin=!!(s.staff.roles&&s.staff.roles.indexOf("ADMIN")>=0);
   EFCStaffSession.banner(s);
   if(gate){document.body.classList.remove("efc-locked");gate.remove();loadLocalData();refreshViews();updateSyncStatus();}
   if(s.offline)return;
@@ -2198,6 +2200,7 @@ function displayRequests() {
 
 
         if (
+            efcLeaveIsAdmin &&
             request.status ===
             "Pending"
         ) {
@@ -3858,6 +3861,22 @@ status
 
 
     if (!request) {
+        return;
+    }
+
+
+    if (
+        !efcLeaveIsAdmin &&
+        (
+            status ===
+            "Approved" ||
+            status ===
+            "Denied"
+        )
+    ) {
+        alert(
+            "Only an administrator can approve or deny leave and appointments."
+        );
         return;
     }
 
