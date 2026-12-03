@@ -1,4 +1,4 @@
-const CACHE_NAME = "efc-tools-v34";
+const CACHE_NAME = "efc-tools-v35";
 
 const CORE_FILES = [
   // Main EFC landing page
@@ -47,7 +47,7 @@ const CORE_FILES = [
   "./Facility%20Manager/Apps/Visitor%20Counter/",
   "./Facility%20Manager/Apps/Visitor%20Counter/index.html",
 
-  // DFAC Visitor Sign-In kiosk (public, branch only) + staff analytics page.
+  // DFAC Visitor Sign-In kiosk (public, branch only) + public DFAC analytics page.
   // Page shells only; taps queue in localStorage and analytics always come from the server.
   "./Facility%20Manager/Apps/DFAC%20Visitors/",
   "./Facility%20Manager/Apps/DFAC%20Visitors/index.html",

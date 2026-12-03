@@ -53,12 +53,9 @@ h2{font-size:22px;margin:0 0 6px}.sub{color:var(--muted);margin:0 0 16px;font-si
 <body>
 <nav class="efc-return-home-bar" aria-label="Home navigation"><a href="../../../index.html">← Return Home</a></nav>
 <main class="app">
-<header class="hero"><small>707 FSS • DFAC</small><h1>DFAC Visitor Analytics</h1><p>Branch taps from the DFAC sign-in iPad. Staff only.</p></header>
+<header class="hero"><small>707 FSS • DFAC</small><h1>DFAC Visitor Analytics</h1><p>Branch taps from the DFAC sign-in iPad.</p></header>
 
-<section id="gate" class="panel"><h2>EFC Staff Access Required</h2><p id="gateMsg" class="sub">Checking your staff session…</p>
-<p><a class="secondary" href="../../../Staff/staff-login.html">Open Staff Login</a> <button type="button" class="secondary" id="retry">Check Again</button></p></section>
-
-<section id="dash" class="panel" hidden>
+<section id="dash" class="panel">
 <div class="controls">
 <label for="days">View period</label>
 <select id="days"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select>
@@ -105,12 +102,11 @@ h2{font-size:22px;margin:0 0 6px}.sub{color:var(--muted);margin:0 0 16px;font-si
 </section>
 <footer class="note" style="text-align:center">707 FSS Fitness Assessment Cell</footer>
 </main>
-<script src="../../../Staff/efc-staff-session.js"></script>
 <script>
 (function(){
 'use strict';
 var API_URL='https://script.google.com/macros/s/AKfycbz2ZxwkqDPf4WkjTvBwEZk5f9zFdrdO6kZQgNyDvZjLY3kdQ3R1O90cplsdK-qKly6D7g/exec';
-var token='',busy=false;
+var busy=false;
 var MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function $(id){return document.getElementById(id);}
 function el(tag,cls,text){var n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined&&text!==null)n.textContent=String(text);return n;}
@@ -207,31 +203,17 @@ function render(d){
   barList($('branches'),items);
 }
 function load(){
-  if(busy||!token)return;busy=true;$('refresh').disabled=true;status('Loading DFAC visits…');
-  fetch(API_URL,{method:'POST',body:JSON.stringify({action:'getDfacAnalyticsSecure',token:token,days:Number($('days').value)})})
+  if(busy)return;busy=true;$('refresh').disabled=true;status('Loading DFAC visits…');
+  fetch(API_URL,{method:'POST',body:JSON.stringify({action:'getDfacAnalytics',days:Number($('days').value)})})
   .then(function(r){if(!r.ok)throw Error('HTTP '+r.status);return r.json();})
-  .then(function(d){if(!d||!d.success){var e=Error(d&&d.message||'Unable to load analytics');e.server=true;throw e;}
+  .then(function(d){if(!d||!d.success)throw Error(d&&d.message||'Unable to load analytics');
     render(d);status('Updated '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+' from Facility Manager Database.','good');})
-  .catch(function(e){
-    if(e.server&&/login|session|permission|inactive|PIN/i.test(e.message)){if(window.EFCStaffSession)EFCStaffSession.forget();gate(e.message);return;}
-    status('Could not load analytics: '+e.message,'error');})
+  .catch(function(e){status('Could not load analytics: '+e.message,'error');})
   .then(function(){busy=false;$('refresh').disabled=false;});
 }
-function gate(msg){$('dash').hidden=true;$('gate').hidden=false;$('gateMsg').textContent=msg;}
-function start(){
-  gate('Checking your staff session…');
-  EFCStaffSession.validate(API_URL).then(function(s){
-    var ok=false,roles=s.staff&&s.staff.roles;
-    if(Array.isArray(roles))for(var i=0;i<roles.length;i++)if(roles[i]==='EFC'||roles[i]==='ADMIN')ok=true;
-    if(!ok||s.staff.forceReset)throw Error('EFC or administrator access required.');
-    token=s.token;$('gate').hidden=true;$('dash').hidden=false;
-    if(s.offline){EFCStaffSession.banner(s);status('Offline: DFAC analytics load when internet returns.','error');return;}
-    EFCStaffSession.banner(null);load();
-  }).catch(function(e){EFCStaffSession.banner(null);gate(e.message||'Sign in with an EFC or administrator account.');});
-}
-$('retry').onclick=start;$('refresh').onclick=load;$('days').onchange=load;
-window.addEventListener('online',function(){if(token)start();});
-start();
+$('refresh').onclick=load;$('days').onchange=load;
+window.addEventListener('online',function(){load();});
+load();
 })();
 </script>
 </body>
