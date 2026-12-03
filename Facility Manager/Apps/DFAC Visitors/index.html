@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" href="../Icons/Visitor.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#102d4b">
-<title>DFAC Visitor Sign-In</title>
+<title>House of Six Hats Dining Facility - Ft Meade - Sign-In</title>
 <style>
 :root{--navy:#112d4a;--blue:#17669b;--line:#cbd9e7;--bg:#f2f6fa;--text:#14283e;--muted:#566c81}
 *{box-sizing:border-box}
@@ -16,7 +16,8 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .kiosk{max-width:980px;margin:0 auto;padding:22px 22px 10px;min-height:100%;display:flex;flex-direction:column}
 .hero{position:relative;padding:26px 28px;border-radius:22px;background:linear-gradient(115deg,#0c2239,#173f65);color:#fff;text-align:center}
-.hero small{display:block;letter-spacing:.08em;font-size:13px;opacity:.85}
+.hero .facility{font-size:24px;font-weight:bold;line-height:1.3;margin:0 0 8px}.nb{white-space:nowrap}
+@media (max-width:480px){.hero .facility{font-size:19px}}
 .hero h1{margin:8px 0 6px;font-size:40px}
 .hero p{margin:0;font-size:19px;opacity:.92}
 .prompt{text-align:center;font-weight:bold;font-size:18px;letter-spacing:.06em;color:var(--navy);margin:24px 0 14px}
@@ -46,7 +47,7 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica
 <main class="kiosk">
 <header class="hero">
 <a class="staff-link" href="./analytics.html">Analytics</a>
-<small>707 FSS • DFAC</small>
+<div class="facility"><span class="nb">House of Six Hats</span> <span class="nb">Dining Facility - Ft Meade</span></div>
 <h1>Welcome! Please sign in</h1>
 <p>Tap your branch below. No name or ID needed.</p>
 </header>

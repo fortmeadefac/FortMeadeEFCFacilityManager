@@ -6,13 +6,14 @@
 <link rel="icon" type="image/png" sizes="512x512" href="../Icons/Visitor.png">
 <link rel="apple-touch-icon" href="../Icons/Visitor.png">
 <meta name="theme-color" content="#102d4b">
-<title>DFAC Visitor Analytics</title>
+<title>House of Six Hats Dining Facility - Ft Meade - Analytics</title>
 <style>
 :root{--navy:#112d4a;--blue:#17669b;--line:#cbd9e7;--bg:#f2f6fa;--text:#14283e;--muted:#566c81}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif}
 .app{max-width:980px;margin:auto;padding:22px}
 .hero{padding:24px;border-radius:20px;background:linear-gradient(115deg,#0c2239,#173f65);color:#fff}
-.hero small{letter-spacing:.06em;font-size:12px;opacity:.85}.hero h1{margin:4px 0 8px;font-size:32px}.hero p{margin:0;opacity:.9;font-size:14px}
+.hero .facility{font-size:22px;font-weight:bold;line-height:1.3;margin:0 0 8px}.nb{white-space:nowrap}
+[hidden]{display:none!important}.hero h1{margin:4px 0 8px;font-size:32px}.hero p{margin:0;opacity:.9;font-size:14px}
 .panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px;margin-top:18px;box-shadow:0 2px 8px #102d4b0a}
 h2{font-size:22px;margin:0 0 6px}.sub{color:var(--muted);margin:0 0 16px;font-size:14px;line-height:1.45}
 .controls{display:flex;flex-wrap:wrap;align-items:center;margin:4px 0 6px}
@@ -47,38 +48,74 @@ h2{font-size:22px;margin:0 0 6px}.sub{color:var(--muted);margin:0 0 16px;font-si
 .efc-return-home-bar{display:flex;padding:9px 16px;background:#0b1f33}
 .efc-return-home-bar a{display:inline-block;padding:9px 14px;color:#fff;background:#163b61;border:1px solid rgba(255,255,255,.35);border-radius:8px;font:600 14px Arial,sans-serif;text-decoration:none}
 [hidden]{display:none!important}
+.rangenote{font-size:13px;font-weight:bold;color:var(--navy);margin:2px 0 4px;min-height:17px}
+.customrow{display:flex;flex-wrap:wrap;align-items:center;margin:0 0 6px}.customrow>*{margin:0 10px 10px 0}
+.customrow label{font-weight:bold;font-size:14px}
+.dateinp{padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px;color:var(--navy);background:#fff;width:150px}
+.hint{font-size:12px;color:var(--muted);margin:0 0 10px}
+#monthPick select{margin-right:8px}
+.col.partial .bar{background:#9cc4e0}.col.peak.partial .bar{background:#f3c08f}
+.two.one{grid-template-columns:1fr}
+@media (max-width:480px){.hero .facility{font-size:18px}}
 @media (max-width:760px){.kpis{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.bars .row{grid-template-columns:96px minmax(0,1fr) 96px}.app{padding:12px}.panel{padding:17px}}
 </style>
 </head>
 <body>
 <nav class="efc-return-home-bar" aria-label="Back to DFAC Sign-In"><a href="./index.html">← Back to DFAC Sign-In</a></nav>
 <main class="app">
-<header class="hero"><small>707 FSS • DFAC</small><h1>DFAC Visitor Analytics</h1><p>Branch taps from the DFAC sign-in iPad.</p></header>
+<header class="hero"><div class="facility"><span class="nb">House of Six Hats</span> <span class="nb">Dining Facility - Ft Meade</span></div><h1>DFAC Visitor Analytics</h1><p>Branch taps from the DFAC sign-in iPad.</p></header>
 
 <section id="dash" class="panel">
 <div class="controls">
-<label for="days">View period</label>
-<select id="days"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select>
+<label for="range">View period</label>
+<select id="range">
+<option value="d7">Last 7 days</option>
+<option value="d30" selected>Last 30 days (1 month)</option>
+<option value="m3">Last 3 months</option>
+<option value="m6">Last 6 months</option>
+<option value="m12">Last 1 year</option>
+<option value="month">Specific month…</option>
+<option value="custom">Custom range…</option>
+</select>
+<span id="monthPick" hidden><select id="pickMonth" aria-label="Month"></select><select id="pickYear" aria-label="Year"></select></span>
 <button type="button" class="secondary" id="refresh">Refresh</button>
 <a class="secondary" href="./index.html">Open DFAC sign-in kiosk</a>
 </div>
+<div id="customPick" class="customrow" hidden>
+<label for="startDate">From</label><input id="startDate" class="dateinp" type="date">
+<label for="endDate">To</label><input id="endDate" class="dateinp" type="date">
+<button type="button" class="secondary" id="applyCustom">Show range</button>
+</div>
+<p id="dateHint" class="hint" hidden>Type each date as YYYY-MM-DD, for example 2026-11-01. A range can cover up to 400 days.</p>
+<div id="rangeNote" class="rangenote" aria-live="polite"></div>
 <div id="status" class="status" role="status" aria-live="polite"></div>
 
 <div class="kpis">
 <div class="kpi"><small>Today</small><strong id="kToday">—</strong><span id="kTodaySub">visits so far</span></div>
 <div class="kpi"><small>This Week (Mon–today)</small><strong id="kWeek">—</strong><span id="kWeekSub">visits</span></div>
-<div class="kpi"><small>Selected Period</small><strong id="kTotal">—</strong><span id="kTotalSub">—</span></div>
+<div class="kpi"><small>Period Total</small><strong id="kTotal">—</strong><span id="kTotalSub">—</span></div>
+<div class="kpi"><small>Average per Day</small><strong id="kAvg">—</strong><span id="kAvgSub">—</span></div>
 <div class="kpi"><small>Busiest Hour</small><strong id="kHour">—</strong><span id="kHourSub">—</span></div>
 <div class="kpi"><small>Busiest Day of the Week</small><strong id="kDay">—</strong><span id="kDaySub">—</span></div>
+<div class="kpi"><small>Busiest Date</small><strong id="kDate">—</strong><span id="kDateSub">—</span></div>
+<div class="kpi"><small>Busiest Month</small><strong id="kMonth">—</strong><span id="kMonthSub">—</span></div>
 <div class="kpi"><small>Top Branch</small><strong id="kBranch">—</strong><span id="kBranchSub">—</span></div>
 </div>
 
-<h3 class="title">Daily Totals</h3>
-<p class="desc">Visits per day for the selected period. Today is the darker bar; the busiest day is orange.</p>
-<div id="daily" class="cols-wrap"><div class="empty">No data loaded yet.</div></div>
+<div id="secDaily"><h3 class="title">Daily Totals</h3>
+<p class="desc">Visits per day for the selected period. The busiest day is orange, and today is the darker bar when it is in range.</p>
+<div id="daily" class="cols-wrap"><div class="empty">No data loaded yet.</div></div></div>
 
-<div class="two">
-<div><h3 class="title">Weekly Totals</h3>
+<div id="secMonthly" hidden><h3 class="title">Monthly Totals</h3>
+<p class="desc">Visits in each calendar month. The busiest month is orange; lighter bars are months the selected range only partly covers.</p>
+<div id="monthly" class="cols-wrap"><div class="empty">No data loaded yet.</div></div></div>
+
+<div id="secWeeklyLong" hidden><h3 class="title">Weekly Totals</h3>
+<p class="desc">Visits in each Monday-to-Sunday week. Lighter bars are weeks the range cuts off.</p>
+<div id="weeklyLong" class="cols-wrap"><div class="empty">No data loaded yet.</div></div></div>
+
+<div class="two" id="twoGrid">
+<div id="weeklyBox"><h3 class="title">Weekly Totals</h3>
 <p class="desc">Monday to Sunday. Weeks cut off by the period, and the current week, are marked partial.</p>
 <div id="weekly" class="bars"><div class="empty">No data loaded yet.</div></div></div>
 <div><h3 class="title">Busiest Days of the Week</h3>
@@ -100,13 +137,12 @@ h2{font-size:22px;margin:0 0 6px}.sub{color:var(--muted);margin:0 0 16px;font-si
 
 <p class="note">Only the branch and the time of each tap are recorded. No names, units, or IDs are collected or shown.</p>
 </section>
-<footer class="note" style="text-align:center">707 FSS Fitness Assessment Cell</footer>
 </main>
 <script>
 (function(){
 'use strict';
 var API_URL='https://script.google.com/macros/s/AKfycbz2ZxwkqDPf4WkjTvBwEZk5f9zFdrdO6kZQgNyDvZjLY3kdQ3R1O90cplsdK-qKly6D7g/exec';
-var busy=false;
+var reqId=0,lastData=null,textDates=false;
 var MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function $(id){return document.getElementById(id);}
 function el(tag,cls,text){var n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined&&text!==null)n.textContent=String(text);return n;}
@@ -120,6 +156,67 @@ function shortDate(iso){var p=String(iso).split('-');return MONTHS[Number(p[1])-
 function hourLabel(h){var n=Number(String(h).slice(0,2));var s=n%12===0?12:n%12;return s+(n<12?' AM':' PM');}
 function slug(b){return String(b).toLowerCase().replace(/\s+/g,'-');}
 var DAYNAMES={Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday',Fri:'Friday',Sat:'Saturday',Sun:'Sunday'};
+var FULLMONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+var MAX_SPAN=400;
+function fmt(n){return String(num(n)).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
+function pad(n){return (n<10?'0':'')+n;}
+function longDate(iso){var p=String(iso).split('-');return MONTHS[Number(p[1])-1]+' '+Number(p[2])+', '+p[0];}
+function monthShort(key,withYear){var p=String(key).split('-');return MONTHS[Number(p[1])-1]+(withYear?" '"+p[0].slice(2):'');}
+function monthFull(key){var p=String(key).split('-');return FULLMONTHS[Number(p[1])-1]+' '+p[0];}
+function daysIn(y,m){return new Date(Date.UTC(y,m,0)).getUTCDate();}
+function realDate(y,m,d){var t=new Date(Date.UTC(y,m-1,d));return y>=2000&&y<=2100&&t.getUTCFullYear()===y&&t.getUTCMonth()===m-1&&t.getUTCDate()===d;}
+// Accepts YYYY-MM-DD (also M/D/YYYY for typed dates); returns normalized YYYY-MM-DD or ''.
+function readDate(v){
+  v=String(v||'').replace(/^\s+|\s+$/g,'');var m=/^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(v),y,mo,d;
+  if(m){y=+m[1];mo=+m[2];d=+m[3];}
+  else{m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(v);if(!m)return '';y=+m[3];mo=+m[1];d=+m[2];}
+  return realDate(y,mo,d)?(y+'-'+pad(mo)+'-'+pad(d)):'';
+}
+// Old iPad Safari may not offer a date picker; fall back to typed YYYY-MM-DD text boxes.
+function dateInputSupported(){
+  try{var t=document.createElement('input');t.setAttribute('type','date');if(t.type!=='date')return false;
+    t.value='not-a-date';return t.value!=='not-a-date';}catch(e){return false;}
+}
+function initDateInputs(){
+  textDates=!dateInputSupported();
+  if(textDates){
+    ['startDate','endDate'].forEach(function(id){var i=$(id);i.setAttribute('type','text');i.setAttribute('placeholder','YYYY-MM-DD');i.setAttribute('maxlength','10');i.setAttribute('autocomplete','off');});
+    $('dateHint').hidden=false;
+  }
+}
+function initMonthPickers(){
+  var i,mSel=$('pickMonth'),ySel=$('pickYear');
+  for(i=0;i<12;i++){var o=el('option','',FULLMONTHS[i]);o.value=String(i+1);mSel.appendChild(o);}
+  var top=Math.max(2026,new Date().getFullYear());
+  for(i=top;i>=2026;i--)addYear(i);
+}
+function addYear(y){
+  var ySel=$('pickYear'),i;for(i=0;i<ySel.options.length;i++)if(Number(ySel.options[i].value)===y)return;
+  var o=el('option','',y);o.value=String(y);var placed=false;
+  for(i=0;i<ySel.options.length;i++)if(Number(ySel.options[i].value)<y){ySel.insertBefore(o,ySel.options[i]);placed=true;break;}
+  if(!placed)ySel.appendChild(o);
+}
+// Builds the request range. Returns {params:{...}} or {error:'...'}.
+function buildRange(){
+  var v=$('range').value;
+  if(v==='d7')return {params:{days:7}};
+  if(v==='d30')return {params:{days:30}};
+  if(v==='m3')return {params:{months:3}};
+  if(v==='m6')return {params:{months:6}};
+  if(v==='m12')return {params:{months:12}};
+  if(v==='month'){
+    var y=Number($('pickYear').value),m=Number($('pickMonth').value);
+    return {params:{startDate:y+'-'+pad(m)+'-01',endDate:y+'-'+pad(m)+'-'+pad(daysIn(y,m))}};
+  }
+  var a=readDate($('startDate').value),b=readDate($('endDate').value);
+  if(!a)return {error:'Enter a valid start date'+(textDates?' as YYYY-MM-DD (for example 2026-11-01).':'.')};
+  if(!b)return {error:'Enter a valid end date'+(textDates?' as YYYY-MM-DD (for example 2026-11-30).':'.')};
+  if(a>b)return {error:'The start date must be on or before the end date.'};
+  var p1=a.split('-'),p2=b.split('-'),span=Math.round((Date.UTC(+p2[0],+p2[1]-1,+p2[2])-Date.UTC(+p1[0],+p1[1]-1,+p1[2]))/86400000)+1;
+  if(span>MAX_SPAN)return {error:'That range is '+span+' days. Choose '+MAX_SPAN+' days or fewer (about 1 year).'};
+  $('startDate').value=a;$('endDate').value=b;
+  return {params:{startDate:a,endDate:b}};
+}
 
 function columns(box,items,opt){
   clear(box);
@@ -147,10 +244,23 @@ function barList(box,items){
 function render(d){
   var daily=d.daily||[],weekly=d.weekly||[],hours=d.hours||[],weekdays=d.weekdays||[],heat=d.heatmap||[],branches=d.branches||[];
   var total=num(d.total),i;
-  $('kToday').textContent=String(num(d.today));
-  $('kWeek').textContent=String(num(d.thisWeek));
-  $('kTotal').textContent=String(total);
-  $('kTotalSub').textContent=d.daysWithVisits?(one(d.averagePerDay)+' a day on '+plural(num(d.daysWithVisits),'day')+' with visits'):'No visits in this period';
+  var monthly=d.monthly||[],longRange=d.granularity&&d.granularity!=='day';
+  $('kToday').textContent=fmt(d.today);
+  $('kWeek').textContent=fmt(d.thisWeek);
+  $('kTotal').textContent=fmt(total);
+  $('kTotalSub').textContent=plural(num(d.spanDays||d.days),'day')+' in range';
+  $('kAvg').textContent=total?one(d.averagePerCalendarDay):'—';
+  $('kAvgSub').textContent=d.daysWithVisits?(one(d.averagePerDay)+' on the '+plural(num(d.daysWithVisits),'day')+' with visits'):'No visits in this period';
+  var bd=d.busiestDate;
+  $('kDate').textContent=bd?shortDate(bd.date):'—';
+  $('kDateSub').textContent=bd?(fmt(bd.count)+' visits · '+DAYNAMES[bd.day]):'No visits in this period';
+  var bm=d.busiestMonth;
+  $('kMonth').textContent=bm?monthFull(bm.month).replace(/^[A-Za-z]+/,function(m){return m.slice(0,3);}):'—';
+  $('kMonthSub').textContent=bm?(fmt(bm.count)+' visits'+(bm.partial?' (part of the month)':'')):'No visits in this period';
+  var note=longDate(d.startDate)+' – '+longDate(d.endDate)+' · '+plural(num(d.spanDays||d.days),'day');
+  if(d.endClamped)note+=' · still in progress, counted through today';
+  $('rangeNote').textContent=note;
+  lastData=d;
   $('kHour').textContent=d.busiestHour?hourLabel(d.busiestHour.hour):'—';
   $('kHourSub').textContent=d.busiestHour?(d.busiestHour.total+' visits · '+one(d.busiestHour.average)+' a day'):'Not enough data';
   $('kDay').textContent=d.busiestDay?DAYNAMES[d.busiestDay.day]:'—';
@@ -160,18 +270,36 @@ function render(d){
   $('kBranchSub').textContent=top?(top.count+' visits · '+top.percent+'%'):'No visits in this period';
 
   if(!total){
-    ['daily','weekly','weekdays','hours','heat','branches'].forEach(function(id){empty($(id),'No DFAC visits recorded for this period.');});
+    $('secDaily').hidden=longRange;$('secMonthly').hidden=!longRange;$('secWeeklyLong').hidden=!longRange;
+    $('weeklyBox').hidden=longRange;$('twoGrid').className=longRange?'two one':'two';
+    ['daily','weekly','monthly','weeklyLong','weekdays','hours','heat','branches'].forEach(function(id){empty($(id),'No DFAC visits recorded for this period.');});
     return;
   }
-  var every=daily.length>45?7:daily.length>14?3:1,items=[];
-  for(i=0;i<daily.length;i++){var x=daily[i];
-    items.push({value:x.count,amount:daily.length>45?'':(x.count||''),label:(i%every===0||i===daily.length-1)?shortDate(x.date):'',
-      cls:(i===daily.length-1?'today':'')+(d.busiestDate&&x.date===d.busiestDate.date?' peak':''),title:x.day+' '+shortDate(x.date)+': '+x.count+' visits'});}
-  columns($('daily'),items,{minCol:daily.length>45?9:22});
-
-  items=[];for(i=weekly.length-1;i>=0;i--){var w=weekly[i];
-    items.push({name:'Week of '+shortDate(w.weekStart),value:w.count,text:w.count+((w.current||w.daysInPeriod<7)?' (partial)':'')});}
-  barList($('weekly'),items);
+  var items=[];
+  $('secDaily').hidden=longRange;$('secMonthly').hidden=!longRange;$('secWeeklyLong').hidden=!longRange;
+  $('weeklyBox').hidden=longRange;$('twoGrid').className=longRange?'two one':'two';
+  if(!longRange){
+    var every=daily.length>45?7:daily.length>14?3:1;
+    for(i=0;i<daily.length;i++){var x=daily[i];
+      items.push({value:x.count,amount:daily.length>45?'':(x.count||''),label:(i%every===0||i===daily.length-1)?shortDate(x.date):'',
+        cls:(x.date===d.todayDate?'today':'')+(d.busiestDate&&x.date===d.busiestDate.date?' peak':''),title:x.day+' '+shortDate(x.date)+': '+x.count+' visits'});}
+    columns($('daily'),items,{minCol:daily.length>45?9:22});
+    items=[];for(i=weekly.length-1;i>=0;i--){var w=weekly[i];
+      items.push({name:'Week of '+shortDate(w.weekStart),value:w.count,text:w.count+((w.current||w.daysInPeriod<7)?' (partial)':'')});}
+    barList($('weekly'),items);
+  }else{
+    var crossYear=monthly.length&&monthly[0].month.slice(0,4)!==monthly[monthly.length-1].month.slice(0,4);
+    for(i=0;i<monthly.length;i++){var mo=monthly[i];
+      items.push({value:mo.count,amount:fmt(mo.count),label:monthShort(mo.month,crossYear),
+        cls:(d.busiestMonth&&mo.month===d.busiestMonth.month?'peak':'')+(mo.partial?' partial':''),
+        title:monthFull(mo.month)+': '+fmt(mo.count)+' visits'+(mo.partial?' (range covers '+mo.daysInPeriod+' of '+mo.daysInMonth+' days)':'')});}
+    columns($('monthly'),items,{minCol:52});
+    items=[];var wk=weekly.length,wevery=wk>40?4:wk>20?2:1;
+    for(i=0;i<wk;i++){var wv=weekly[i],part=(wv.current||wv.daysInPeriod<7);
+      items.push({value:wv.count,amount:wk>26?'':String(wv.count||''),label:(i%wevery===0)?shortDate(wv.weekStart):'',cls:part?'partial':'',
+        title:'Week of '+shortDate(wv.weekStart)+': '+wv.count+' visits'+(part?' (partial week)':'')});}
+    columns($('weeklyLong'),items,{minCol:wk>40?13:26});
+  }
 
   items=[];for(i=0;i<weekdays.length;i++){var wd=weekdays[i];
     items.push({name:DAYNAMES[wd.day],value:wd.average,text:one(wd.average)+' avg',peak:d.busiestDay&&wd.day===d.busiestDay.day});}
@@ -203,15 +331,34 @@ function render(d){
   barList($('branches'),items);
 }
 function load(){
-  if(busy)return;busy=true;$('refresh').disabled=true;status('Loading DFAC visits…');
-  fetch(API_URL,{method:'POST',body:JSON.stringify({action:'getDfacAnalytics',days:Number($('days').value)})})
+  var built=buildRange();
+  if(built.error){status(built.error,'error');return;}
+  var body={action:'getDfacAnalytics'},k,id=++reqId;
+  for(k in built.params)if(Object.prototype.hasOwnProperty.call(built.params,k))body[k]=built.params[k];
+  $('refresh').disabled=true;status('Loading DFAC visits…');
+  fetch(API_URL,{method:'POST',body:JSON.stringify(body)})
   .then(function(r){if(!r.ok)throw Error('HTTP '+r.status);return r.json();})
-  .then(function(d){if(!d||!d.success)throw Error(d&&d.message||'Unable to load analytics');
-    render(d);status('Updated '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+' from Facility Manager Database.','good');})
-  .catch(function(e){status('Could not load analytics: '+e.message,'error');})
-  .then(function(){busy=false;$('refresh').disabled=false;});
+  .then(function(d){
+    if(id!==reqId)return;   // a newer request replaced this one
+    if(!d||!d.success)throw Error(d&&d.message||'Unable to load analytics');
+    render(d);status('Updated '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+' from Facility Manager Database.','good');
+    $('refresh').disabled=false;})
+  .catch(function(e){if(id!==reqId)return;status('Could not load analytics: '+String(e.message||e).replace(/^Error:\s*/,''),'error');$('refresh').disabled=false;});
 }
-$('refresh').onclick=load;$('days').onchange=load;
+function onRangeChange(){
+  var v=$('range').value;
+  $('monthPick').hidden=(v!=='month');$('customPick').hidden=(v!=='custom');
+  if(v==='month'&&lastData){var e=String(lastData.todayDate||lastData.endDate).split('-');addYear(Number(e[0]));$('pickYear').value=e[0];$('pickMonth').value=String(Number(e[1]));}
+  if(v==='custom'){
+    if(lastData&&!$('startDate').value)$('startDate').value=lastData.startDate;
+    if(lastData&&!$('endDate').value)$('endDate').value=lastData.endDate;
+    return;   // custom waits for "Show range" so half-typed dates are not sent
+  }
+  load();
+}
+initDateInputs();initMonthPickers();
+$('range').onchange=onRangeChange;$('pickMonth').onchange=load;$('pickYear').onchange=load;
+$('applyCustom').onclick=load;$('refresh').onclick=load;
 window.addEventListener('online',function(){load();});
 load();
 })();
