@@ -2,114 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="robots" content="noindex, nofollow">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b1f33">
-  <link rel="stylesheet" href="./css/app.css">
-  <title>Personnel Management</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="refresh" content="0; url=./">
+  <title>This page has moved</title>
 </head>
-<body class="needs-access" data-page-title="Staff Login">
-  <div id="accessGate" class="access-gate">
-    <form class="panel" id="accessForm" action="#" onsubmit="return false;">
-      <h1 data-app-name>Personnel Management</h1>
-      <p>Enter the access PIN to continue.</p>
-      <p id="accessDemo" class="muted hide"></p>
-      <label for="accessPin">Access PIN</label>
-      <input id="accessPin" type="password" inputmode="numeric" autocomplete="off" autocapitalize="off" maxlength="64">
-      <div class="actions"><button type="button" id="accessSubmit" class="button">Continue</button></div>
-      <p id="accessMsg" class="msg" role="status"></p>
-    </form>
-  </div>
-  <div id="demoBanner" class="demo-banner" role="status"></div>
-  <header class="topbar">
-    <a class="brand" href="index.html"><span data-app-name>Personnel Management</span></a>
-    <nav class="nav">
-      <a href="index.html">Home</a>
-      <a href="status.html">Status</a>
-      <a href="leave.html">Leave</a>
-      <a href="personnel.html">Personnel</a>
-      <a href="login.html">Staff</a>
-    </nav>
-  </header>
-  <main class="wrap">
-    <h1 class="page-title">Staff access</h1>
-    <p class="muted">Sign in with the roster and your PIN. Roles are checked again on the server for every change.</p>
-    <section class="panel" id="loginPanel">
-      <h2>Staff sign in</h2>
-      <label for="staff">Select your name</label>
-      <select id="staff"><option value="">Loading staff…</option></select>
-      <label for="pin">Six-digit PIN</label>
-      <input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off">
-      <label class="check"><input id="trust" type="checkbox"> Trust this personal device for 30 days</label>
-      <div class="actions">
-        <button type="button" id="login" class="button">Sign in</button>
-        <button type="button" id="refresh" class="button secondary">Refresh roster</button>
-        <button type="button" id="resetDemo" class="button secondary">Reset demo data</button>
-      </div>
-      <p id="loginMsg" class="msg" role="status"></p>
-    </section>
-    <section class="panel hide" id="accountPanel">
-      <h2 id="welcome">Staff account</h2>
-      <p id="roles" class="muted"></p>
-      <p id="expiry" class="muted"></p>
-      <div class="actions" id="accountShortcuts">
-        <a class="linkish" href="index.html">Home</a>
-        <a class="linkish secondary" href="status.html">Status board</a>
-        <button type="button" id="logout" class="button secondary">Log out</button>
-        <button type="button" id="showChange" class="button secondary">Change PIN</button>
-      </div>
-      <div id="changePanel" class="hide">
-        <label for="oldPin">Current PIN</label>
-        <input id="oldPin" type="password" maxlength="6" inputmode="numeric" autocomplete="off">
-        <label for="newPin">New six-digit PIN</label>
-        <input id="newPin" type="password" maxlength="6" inputmode="numeric" autocomplete="new-password">
-        <div class="actions"><button type="button" id="changePin" class="button">Save new PIN</button></div>
-      </div>
-      <p id="accountMsg" class="msg" role="status"></p>
-      <div id="adminArea" class="hide">
-        <h2>Staff accounts</h2>
-        <p class="muted">PINs cannot be viewed. Resetting one signs that person out. Deleting an account keeps the audit log.</p>
-        <div id="accounts"></div>
-        <h2>Add staff member</h2>
-        <label for="newName">Rank and name</label>
-        <input id="newName" maxlength="100" placeholder="SrA Example, Jordan">
-        <label for="newEmail">Work email (optional, not used to send mail in this version)</label>
-        <input id="newEmail" type="email" maxlength="150" placeholder="name@example.test">
-        <label for="tempPin">Temporary six-digit PIN</label>
-        <input id="tempPin" type="password" maxlength="6" inputmode="numeric" autocomplete="new-password">
-        <fieldset>
-          <legend>Roles</legend>
-          <label class="check"><input id="roleStaff" type="checkbox" checked> STAFF</label>
-          <label class="check"><input id="roleAdmin" type="checkbox"> ADMIN</label>
-        </fieldset>
-        <div class="actions"><button type="button" id="addStaff" class="button">Create account</button></div>
-        <h2>Status list</h2>
-        <p class="muted">These are the buttons on the status board. Other asks for a location. Keep at least one active status.</p>
-        <div id="statusEditor"></div>
-        <div class="actions">
-          <button type="button" id="addStatus" class="button secondary">Add status</button>
-          <button type="button" id="saveStatuses" class="button">Save status list</button>
-        </div>
-        <p id="statusMsg" class="msg" role="status"></p>
-        <div class="actions"><button type="button" id="viewAudit" class="button secondary">Show recent audit events</button></div>
-        <pre id="auditView" class="muted"></pre>
-        <p id="adminMsg" class="msg" role="status"></p>
-      </div>
-    </section>
-  </main>
-  <script src="js/config.js"></script>
-  <script src="js/dom.js"></script>
-  <script src="js/logic/dates.js"></script>
-  <script src="js/logic/eastern.js"></script>
-  <script src="js/logic/auth.js"></script>
-  <script src="js/logic/manning.js"></script>
-  <script src="js/logic/personnel-metrics.js"></script>
-  <script src="js/logic/leave.js"></script>
-  <script src="mock/backend.js"></script>
-  <script src="js/api.js"></script>
-  <script src="js/session.js"></script>
-  <script src="js/brand.js"></script>
-  <script src="js/access.js"></script>
-  <script src="js/login.js"></script>
+<body>
+  <p>This page has moved.</p>
+  <script>location.replace('./');</script>
 </body>
 </html>
