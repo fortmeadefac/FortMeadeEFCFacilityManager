@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+<link rel="manifest" href="../dfac-manifest.json">
+<link rel="icon" type="image/png" sizes="512x512" href="../Icons/Visitor.png">
+<link rel="apple-touch-icon" href="../Icons/Visitor.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#102d4b">
+<title>DFAC Visitor Sign-In</title>
+<style>
+:root{--navy:#112d4a;--blue:#17669b;--line:#cbd9e7;--bg:#f2f6fa;--text:#14283e;--muted:#566c81}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.kiosk{max-width:980px;margin:0 auto;padding:22px 22px 10px;min-height:100%;display:flex;flex-direction:column}
+.hero{padding:26px 28px;border-radius:22px;background:linear-gradient(115deg,#0c2239,#173f65);color:#fff;text-align:center}
+.hero small{display:block;letter-spacing:.08em;font-size:13px;opacity:.85}
+.hero h1{margin:8px 0 6px;font-size:40px}
+.hero p{margin:0;font-size:19px;opacity:.92}
+.prompt{text-align:center;font-weight:bold;font-size:18px;letter-spacing:.06em;color:var(--navy);margin:24px 0 14px}
+.branches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-gap:14px;flex:1}
+@media (min-aspect-ratio:4/3){.branches{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.branch{border:1px solid rgba(15,40,65,.16);border-radius:18px;font-size:30px;font-weight:bold;min-height:120px;padding:10px;cursor:pointer;font-family:inherit;-webkit-appearance:none;appearance:none;transition:transform .1s,filter .12s}
+.branch:active{transform:scale(.97);filter:brightness(.93)}
+.branch:disabled{opacity:.55}
+.branch.air-force{background:#a9d6f5;color:#103f63}.branch.army{background:#b9d6a3;color:#2b4d24}
+.branch.space-force{background:#c8b6e8;color:#38265e}.branch.navy{background:#9db7df;color:#132e55}
+.branch.marines{background:#f0a6a6;color:#671a1a}.branch.coast-guard{background:#f6b98b;color:#693611}
+.branch.civilian{background:#f4cf8a;color:#634510}.branch.other{background:#d4d4d4;color:#353535}
+.foot{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted);padding:18px 2px 8px}
+.foot a{color:var(--muted);margin-left:16px}
+.foot .sync.warn{color:#986000}.foot .sync.error{color:#a82b2b}
+.thanks{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(12,34,57,.94);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;z-index:50}
+.thanks[hidden]{display:none}
+.check{width:130px;height:130px;border-radius:50%;background:#2e9c5c;font-size:80px;line-height:130px;font-weight:bold;margin-bottom:26px}
+.thanks h2{font-size:48px;margin:0 0 12px}
+.thanks p{font-size:24px;margin:0 0 8px;opacity:.95}
+.thanks .next{font-size:17px;opacity:.75;margin-top:22px}
+@media (max-width:600px){.hero h1{font-size:30px}.branch{font-size:22px;min-height:90px}.thanks h2{font-size:36px}}
+</style>
+</head>
+<body>
+<main class="kiosk">
+<header class="hero">
+<small>707 FSS • DFAC</small>
+<h1>Welcome! Please sign in</h1>
+<p>Tap your branch below. No name or ID needed.</p>
+</header>
+<p class="prompt">TAP YOUR BRANCH</p>
+<div class="branches" id="branchButtons" role="group" aria-label="Service branch"></div>
+<footer class="foot">
+<span class="sync" id="syncLabel" role="status" aria-live="polite">Checking sync status…</span>
+<span></span>
+</footer>
+</main>
+<section class="thanks" id="thanks" hidden role="alertdialog" aria-live="assertive" aria-labelledby="thanksTitle">
+<div class="check" aria-hidden="true">✓</div>
+<h2 id="thanksTitle">Thank you!</h2>
+<p id="thanksBranch">Your visit was recorded.</p>
+<p>Enjoy your meal.</p>
+<p class="next" id="thanksNext">Ready for the next guest in 3…</p>
+</section>
+<script>
+(function(){
+'use strict';
+var API_URL='https://script.google.com/macros/s/AKfycbz2ZxwkqDPf4WkjTvBwEZk5f9zFdrdO6kZQgNyDvZjLY3kdQ3R1O90cplsdK-qKly6D7g/exec';
+var PENDING_KEY='efcDfacPendingV1';
+var BRANCHES=['Air Force','Army','Space Force','Navy','Marines','Coast Guard','Civilian','Other'];
+var COOLDOWN_MS=3000;     // thank-you screen; taps are ignored while it shows
+var MAX_PENDING=3000;     // offline queue cap on this device
+var pending=[],syncing=false,locked=false,lastTapAt=0,buttons=[];
+function $(id){return document.getElementById(id);}
+function load(){try{var v=JSON.parse(localStorage.getItem(PENDING_KEY)||'[]');pending=Array.isArray(v)?v:[];}catch(e){pending=[];}}
+function save(){try{localStorage.setItem(PENDING_KEY,JSON.stringify(pending));}catch(e){}showSync();}
+function newId(){
+  if(window.crypto&&crypto.randomUUID)return 'dfac-'+crypto.randomUUID();
+  return 'dfac-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,6);
+}
+function showSync(text,cls){
+  var el=$('syncLabel');
+  if(!text){
+    if(syncing)text='Syncing…';
+    else if(pending.length)text=pending.length+' tap'+(pending.length===1?'':'s')+' saved on this iPad, waiting for internet';
+    else text='All taps synced';
+    cls=pending.length?'warn':'';
+  }
+  el.textContent=text;el.className='sync'+(cls?' '+cls:'');
+}
+function setButtons(disabled){for(var i=0;i<buttons.length;i++)buttons[i].disabled=disabled;}
+function thanks(branch){
+  var left=Math.round(COOLDOWN_MS/1000);
+  $('thanksBranch').textContent=branch+' visit recorded.';
+  $('thanksNext').textContent='Ready for the next guest in '+left+'…';
+  $('thanks').hidden=false;
+  var t=setInterval(function(){left--;if(left>0)$('thanksNext').textContent='Ready for the next guest in '+left+'…';},1000);
+  setTimeout(function(){clearInterval(t);$('thanks').hidden=true;setButtons(false);locked=false;},COOLDOWN_MS);
+}
+function tap(branch){
+  var now=Date.now();
+  // Duplicate-tap guard: one tap per thank-you screen, and ignore a burst of touches.
+  if(locked||now-lastTapAt<COOLDOWN_MS)return;
+  locked=true;lastTapAt=now;setButtons(true);
+  if(pending.length>=MAX_PENDING)pending.shift();
+  pending.push({eventId:newId(),branch:branch,tapMs:now});
+  save();thanks(branch);
+  setTimeout(sync,50);
+}
+function send(ev){
+  // ageMs lets the server date the tap from its own clock; the iPad's date is not sent.
+  var age=Math.max(0,Date.now()-Number(ev.tapMs||Date.now()));
+  return fetch(API_URL,{method:'POST',body:JSON.stringify({action:'submitDfacVisit',eventId:ev.eventId,branch:ev.branch,ageMs:age}),redirect:'follow'})
+    .then(function(r){if(!r.ok)throw Error('HTTP '+r.status);return r.json();});
+}
+function drop(id){var out=[];for(var i=0;i<pending.length;i++)if(pending[i].eventId!==id)out.push(pending[i]);pending=out;save();}
+function sync(){
+  if(syncing||!pending.length){showSync();return;}
+  if(navigator.onLine===false){showSync();return;}
+  syncing=true;showSync();
+  var ev=pending[0];
+  send(ev).then(function(data){
+    syncing=false;
+    if(data&&data.success){drop(ev.eventId);if(pending.length)setTimeout(sync,150);else showSync();return;}
+    var msg=String(data&&data.message||'Save failed');
+    // A tap the server will never accept (too old / malformed) is removed so it cannot block the queue.
+    if(/too long|Invalid submission|Choose a branch/.test(msg)){drop(ev.eventId);if(pending.length)setTimeout(sync,150);return;}
+    showSync('Sync problem: '+msg+' ('+pending.length+' waiting)','error');
+  },function(){syncing=false;showSync();});
+}
+for(var i=0;i<BRANCHES.length;i++){(function(b){
+  var btn=document.createElement('button');btn.type='button';
+  btn.className='branch '+b.toLowerCase().replace(/\s+/g,'-');btn.textContent=b;
+  btn.addEventListener('click',function(){tap(b);});
+  buttons.push(btn);$('branchButtons').appendChild(btn);
+})(BRANCHES[i]);}
+load();showSync();sync();
+window.addEventListener('online',sync);
+window.addEventListener('storage',function(e){if(e.key===PENDING_KEY){load();showSync();}});
+setInterval(sync,30000);
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('../../../service-worker.js',{scope:'../../../'}).catch(function(){});});}
+})();
+</script>
+</body>
+</html>
