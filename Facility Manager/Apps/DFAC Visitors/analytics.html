@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<link rel="icon" type="image/png" sizes="512x512" href="../Icons/Visitor.png">
+<link rel="apple-touch-icon" href="../Icons/Visitor.png">
+<meta name="theme-color" content="#102d4b">
+<title>DFAC Visitor Analytics</title>
+<style>
+:root{--navy:#112d4a;--blue:#17669b;--line:#cbd9e7;--bg:#f2f6fa;--text:#14283e;--muted:#566c81}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif}
+.app{max-width:980px;margin:auto;padding:22px}
+.hero{padding:24px;border-radius:20px;background:linear-gradient(115deg,#0c2239,#173f65);color:#fff}
+.hero small{letter-spacing:.06em;font-size:12px;opacity:.85}.hero h1{margin:4px 0 8px;font-size:32px}.hero p{margin:0;opacity:.9;font-size:14px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px;margin-top:18px;box-shadow:0 2px 8px #102d4b0a}
+h2{font-size:22px;margin:0 0 6px}.sub{color:var(--muted);margin:0 0 16px;font-size:14px;line-height:1.45}
+.controls{display:flex;flex-wrap:wrap;align-items:center;margin:4px 0 6px}
+.controls>*{margin:0 12px 10px 0}
+.controls label{font-weight:bold;font-size:14px}
+.controls select{padding:10px 14px;border:1px solid var(--line);background:#fff;border-radius:10px;font-size:15px;color:var(--navy)}
+.secondary{border:1px solid var(--line);border-radius:9px;background:#fff;padding:10px 15px;color:var(--navy);cursor:pointer;font-size:14px;text-decoration:none;display:inline-block}
+.status{font-size:13px;min-height:18px;color:var(--muted)}.status.error{color:#a82b2b}.status.good{color:#146b39}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-gap:12px;margin:14px 0 6px}
+.kpi{background:#f1f6fa;border:1px solid #e0eaf2;padding:15px;border-radius:13px}
+.kpi small{display:block;font-size:12px;color:var(--muted)}.kpi strong{display:block;font-size:26px;margin:7px 0 3px}.kpi span{font-size:12px;color:var(--muted)}
+.title{font-size:18px;margin:26px 0 4px}.desc{font-size:13px;line-height:1.5;color:var(--muted);margin:0 0 12px}
+.empty{padding:20px;text-align:center;background:#f5f8fb;border-radius:12px;color:var(--muted);font-size:14px}
+/* column charts: flex without gap (old Safari); spacing via padding */
+.cols-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;padding:4px 0 2px}
+.cols{display:flex;align-items:flex-end;height:200px;border-bottom:1px solid #b7cadd;background:repeating-linear-gradient(to top,transparent 0,transparent 49px,#e9eff5 49px,#e9eff5 50px)}
+.col{flex:1 1 0;min-width:22px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:0 3px}
+.col .amt{font-size:11px;font-weight:bold;color:var(--navy);margin-bottom:3px;white-space:nowrap}
+.col .bar{width:100%;max-width:40px;background:#3686bb;border-radius:4px 4px 0 0;min-height:1px}
+.col.peak .bar{background:#ef9b51}.col.today .bar{background:#1f5f8b}
+.labels{display:flex}.labels span{flex:1 1 0;min-width:22px;text-align:center;font-size:10px;color:var(--muted);padding:5px 0 0;white-space:nowrap;overflow:visible;width:0}
+.bars .row{display:grid;grid-template-columns:120px minmax(0,1fr) 110px;align-items:center;font-size:13px;margin:0 0 8px}
+.bars .name{font-weight:bold;color:var(--navy)}.bars .track{height:20px;background:#e8f0f7;border-radius:6px;overflow:hidden;margin:0 10px}
+.bars .fill{height:100%;background:#3686bb;border-radius:6px}.bars .row.peak .fill{background:#ef9b51}
+.bars .val{text-align:right;font-weight:bold}
+.fill.air-force{background:#a9d6f5}.fill.army{background:#b9d6a3}.fill.space-force{background:#c8b6e8}.fill.navy{background:#9db7df}
+.fill.marines{background:#f0a6a6}.fill.coast-guard{background:#f6b98b}.fill.civilian{background:#f4cf8a}.fill.other{background:#d4d4d4}
+.heat-wrap{overflow-x:auto}.heat{border-collapse:separate;border-spacing:3px;width:100%;table-layout:fixed}
+.heat th{font-size:11px;color:var(--muted);font-weight:600;padding:6px 1px}.heat td{text-align:center;border-radius:5px;padding:9px 1px;font-size:11px;font-weight:bold}
+.two{display:grid;grid-template-columns:1fr 1fr;grid-gap:26px}
+.note{font-size:12px;color:var(--muted);margin-top:22px;line-height:1.5}
+.efc-return-home-bar{display:flex;padding:9px 16px;background:#0b1f33}
+.efc-return-home-bar a{display:inline-block;padding:9px 14px;color:#fff;background:#163b61;border:1px solid rgba(255,255,255,.35);border-radius:8px;font:600 14px Arial,sans-serif;text-decoration:none}
+[hidden]{display:none!important}
+@media (max-width:760px){.kpis{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.bars .row{grid-template-columns:96px minmax(0,1fr) 96px}.app{padding:12px}.panel{padding:17px}}
+</style>
+</head>
+<body>
+<nav class="efc-return-home-bar" aria-label="Home navigation"><a href="../../../index.html">← Return Home</a></nav>
+<main class="app">
+<header class="hero"><small>707 FSS • DFAC</small><h1>DFAC Visitor Analytics</h1><p>Branch taps from the DFAC sign-in iPad. Staff only.</p></header>
+
+<section id="gate" class="panel"><h2>EFC Staff Access Required</h2><p id="gateMsg" class="sub">Checking your staff session…</p>
+<p><a class="secondary" href="../../../Staff/staff-login.html">Open Staff Login</a> <button type="button" class="secondary" id="retry">Check Again</button></p></section>
+
+<section id="dash" class="panel" hidden>
+<div class="controls">
+<label for="days">View period</label>
+<select id="days"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select>
+<button type="button" class="secondary" id="refresh">Refresh</button>
+<a class="secondary" href="./index.html">Open DFAC sign-in kiosk</a>
+</div>
+<div id="status" class="status" role="status" aria-live="polite"></div>
+
+<div class="kpis">
+<div class="kpi"><small>Today</small><strong id="kToday">—</strong><span id="kTodaySub">visits so far</span></div>
+<div class="kpi"><small>This Week (Mon–today)</small><strong id="kWeek">—</strong><span id="kWeekSub">visits</span></div>
+<div class="kpi"><small>Selected Period</small><strong id="kTotal">—</strong><span id="kTotalSub">—</span></div>
+<div class="kpi"><small>Busiest Hour</small><strong id="kHour">—</strong><span id="kHourSub">—</span></div>
+<div class="kpi"><small>Busiest Day of the Week</small><strong id="kDay">—</strong><span id="kDaySub">—</span></div>
+<div class="kpi"><small>Top Branch</small><strong id="kBranch">—</strong><span id="kBranchSub">—</span></div>
+</div>
+
+<h3 class="title">Daily Totals</h3>
+<p class="desc">Visits per day for the selected period. Today is the darker bar; the busiest day is orange.</p>
+<div id="daily" class="cols-wrap"><div class="empty">No data loaded yet.</div></div>
+
+<div class="two">
+<div><h3 class="title">Weekly Totals</h3>
+<p class="desc">Monday to Sunday. Weeks cut off by the period, and the current week, are marked partial.</p>
+<div id="weekly" class="bars"><div class="empty">No data loaded yet.</div></div></div>
+<div><h3 class="title">Busiest Days of the Week</h3>
+<p class="desc">Average visits on that weekday, counting only days the DFAC had visits.</p>
+<div id="weekdays" class="bars"><div class="empty">No data loaded yet.</div></div></div>
+</div>
+
+<h3 class="title">Busiest Hours</h3>
+<p class="desc">Average visits per hour of the day (total for the period in the tooltip). The busiest hour is orange.</p>
+<div id="hours" class="cols-wrap"><div class="empty">No data loaded yet.</div></div>
+
+<h3 class="title">Weekday × Hour</h3>
+<p class="desc">Total visits in the period for each weekday and hour. Darker means busier; a dash means none.</p>
+<div id="heat" class="heat-wrap"><div class="empty">No data loaded yet.</div></div>
+
+<h3 class="title">Branch Breakdown</h3>
+<p class="desc">Visits by branch for the selected period.</p>
+<div id="branches" class="bars"><div class="empty">No data loaded yet.</div></div>
+
+<p class="note">Only the branch and the time of each tap are recorded. No names, units, or IDs are collected or shown.</p>
+</section>
+<footer class="note" style="text-align:center">707 FSS Fitness Assessment Cell</footer>
+</main>
+<script src="../../../Staff/efc-staff-session.js"></script>
+<script>
+(function(){
+'use strict';
+var API_URL='https://script.google.com/macros/s/AKfycbz2ZxwkqDPf4WkjTvBwEZk5f9zFdrdO6kZQgNyDvZjLY3kdQ3R1O90cplsdK-qKly6D7g/exec';
+var token='',busy=false;
+var MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function $(id){return document.getElementById(id);}
+function el(tag,cls,text){var n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined&&text!==null)n.textContent=String(text);return n;}
+function clear(n){while(n.firstChild)n.removeChild(n.firstChild);}
+function empty(box,msg){clear(box);box.appendChild(el('div','empty',msg));}
+function status(msg,cls){var s=$('status');s.textContent=msg;s.className='status'+(cls?' '+cls:'');}
+function num(n){return Number(n)||0;}
+function one(n){var x=Math.round(num(n)*10)/10;return String(x);}
+function plural(n,w){return n+' '+w+(n===1?'':'s');}
+function shortDate(iso){var p=String(iso).split('-');return MONTHS[Number(p[1])-1]+' '+Number(p[2]);}
+function hourLabel(h){var n=Number(String(h).slice(0,2));var s=n%12===0?12:n%12;return s+(n<12?' AM':' PM');}
+function slug(b){return String(b).toLowerCase().replace(/\s+/g,'-');}
+var DAYNAMES={Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday',Fri:'Friday',Sat:'Saturday',Sun:'Sunday'};
+
+function columns(box,items,opt){
+  clear(box);
+  var max=1,i;for(i=0;i<items.length;i++)if(items[i].value>max)max=items[i].value;
+  var inner=el('div');inner.style.minWidth=Math.max(0,items.length*(opt.minCol||26))+'px';
+  var cols=el('div','cols'),labels=el('div','labels');
+  for(i=0;i<items.length;i++){
+    var it=items[i],c=el('div','col'+(it.cls?' '+it.cls:''));c.title=it.title||'';
+    c.appendChild(el('span','amt',it.amount));
+    var b=el('div','bar');b.style.height=Math.round(it.value/max*170)+'px';c.appendChild(b);
+    cols.appendChild(c);labels.appendChild(el('span','',it.label));
+  }
+  inner.appendChild(cols);inner.appendChild(labels);box.appendChild(inner);
+}
+function barList(box,items){
+  clear(box);
+  var max=1,i;for(i=0;i<items.length;i++)if(items[i].value>max)max=items[i].value;
+  for(i=0;i<items.length;i++){
+    var it=items[i],row=el('div','row'+(it.peak?' peak':''));
+    row.appendChild(el('span','name',it.name));
+    var t=el('div','track'),f=el('div','fill'+(it.fill?' '+it.fill:''));f.style.width=(it.value/max*100)+'%';t.appendChild(f);row.appendChild(t);
+    row.appendChild(el('span','val',it.text));box.appendChild(row);
+  }
+}
+function render(d){
+  var daily=d.daily||[],weekly=d.weekly||[],hours=d.hours||[],weekdays=d.weekdays||[],heat=d.heatmap||[],branches=d.branches||[];
+  var total=num(d.total),i;
+  $('kToday').textContent=String(num(d.today));
+  $('kWeek').textContent=String(num(d.thisWeek));
+  $('kTotal').textContent=String(total);
+  $('kTotalSub').textContent=d.daysWithVisits?(one(d.averagePerDay)+' a day on '+plural(num(d.daysWithVisits),'day')+' with visits'):'No visits in this period';
+  $('kHour').textContent=d.busiestHour?hourLabel(d.busiestHour.hour):'—';
+  $('kHourSub').textContent=d.busiestHour?(d.busiestHour.total+' visits · '+one(d.busiestHour.average)+' a day'):'Not enough data';
+  $('kDay').textContent=d.busiestDay?DAYNAMES[d.busiestDay.day]:'—';
+  $('kDaySub').textContent=d.busiestDay?(one(d.busiestDay.average)+' visits on average'):'Not enough data';
+  var top=branches.length&&branches[0].count>0?branches[0]:null;
+  $('kBranch').textContent=top?top.branch:'—';
+  $('kBranchSub').textContent=top?(top.count+' visits · '+top.percent+'%'):'No visits in this period';
+
+  if(!total){
+    ['daily','weekly','weekdays','hours','heat','branches'].forEach(function(id){empty($(id),'No DFAC visits recorded for this period.');});
+    return;
+  }
+  var every=daily.length>45?7:daily.length>14?3:1,items=[];
+  for(i=0;i<daily.length;i++){var x=daily[i];
+    items.push({value:x.count,amount:daily.length>45?'':(x.count||''),label:(i%every===0||i===daily.length-1)?shortDate(x.date):'',
+      cls:(i===daily.length-1?'today':'')+(d.busiestDate&&x.date===d.busiestDate.date?' peak':''),title:x.day+' '+shortDate(x.date)+': '+x.count+' visits'});}
+  columns($('daily'),items,{minCol:daily.length>45?9:22});
+
+  items=[];for(i=weekly.length-1;i>=0;i--){var w=weekly[i];
+    items.push({name:'Week of '+shortDate(w.weekStart),value:w.count,text:w.count+((w.current||w.daysInPeriod<7)?' (partial)':'')});}
+  barList($('weekly'),items);
+
+  items=[];for(i=0;i<weekdays.length;i++){var wd=weekdays[i];
+    items.push({name:DAYNAMES[wd.day],value:wd.average,text:one(wd.average)+' avg',peak:d.busiestDay&&wd.day===d.busiestDay.day});}
+  barList($('weekdays'),items);
+
+  items=[];for(i=0;i<hours.length;i++){var h=hours[i];
+    items.push({value:h.average,amount:one(h.average),label:hourLabel(h.hour),cls:d.busiestHour&&h.hour===d.busiestHour.hour?'peak':'',title:hourLabel(h.hour)+': '+h.total+' visits in the period, '+one(h.average)+' a day'});}
+  columns($('hours'),items,{minCol:44});
+
+  var hb=$('heat');clear(hb);
+  var hourKeys=[],seen={},look={},maxH=1;
+  for(i=0;i<heat.length;i++){var c=heat[i];if(!seen[c.hour]){seen[c.hour]=1;hourKeys.push(c.hour);}look[c.day+'|'+c.hour]=c.total;if(c.total>maxH)maxH=c.total;}
+  hourKeys.sort();
+  var tbl=el('table','heat');tbl.style.minWidth=Math.max(480,60+hourKeys.length*42)+'px';
+  var tr=el('tr');tr.appendChild(el('th','',''));
+  for(i=0;i<hourKeys.length;i++)tr.appendChild(el('th','',hourLabel(hourKeys[i]).replace(' ','')));
+  var thead=el('thead');thead.appendChild(tr);tbl.appendChild(thead);var tb=el('tbody');
+  ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(function(day){
+    var r=el('tr');r.appendChild(el('th','',day));
+    for(var j=0;j<hourKeys.length;j++){var v=look[day+'|'+hourKeys[j]];var td=el('td','',v?v:'—');
+      if(v){var s=v/maxH;td.style.background='rgba(42,111,155,'+(0.12+s*0.73).toFixed(2)+')';td.style.color=s>0.52?'#fff':'#17334a';}
+      else{td.style.background='#f1f5f8';td.style.color='#8996a5';}
+      r.appendChild(td);}
+    tb.appendChild(r);});
+  tbl.appendChild(tb);hb.appendChild(tbl);
+
+  items=[];for(i=0;i<branches.length;i++){var b=branches[i];
+    items.push({name:b.branch,value:b.count,text:b.count+' · '+b.percent+'%',fill:slug(b.branch)});}
+  barList($('branches'),items);
+}
+function load(){
+  if(busy||!token)return;busy=true;$('refresh').disabled=true;status('Loading DFAC visits…');
+  fetch(API_URL,{method:'POST',body:JSON.stringify({action:'getDfacAnalyticsSecure',token:token,days:Number($('days').value)})})
+  .then(function(r){if(!r.ok)throw Error('HTTP '+r.status);return r.json();})
+  .then(function(d){if(!d||!d.success){var e=Error(d&&d.message||'Unable to load analytics');e.server=true;throw e;}
+    render(d);status('Updated '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+' from Facility Manager Database.','good');})
+  .catch(function(e){
+    if(e.server&&/login|session|permission|inactive|PIN/i.test(e.message)){if(window.EFCStaffSession)EFCStaffSession.forget();gate(e.message);return;}
+    status('Could not load analytics: '+e.message,'error');})
+  .then(function(){busy=false;$('refresh').disabled=false;});
+}
+function gate(msg){$('dash').hidden=true;$('gate').hidden=false;$('gateMsg').textContent=msg;}
+function start(){
+  gate('Checking your staff session…');
+  EFCStaffSession.validate(API_URL).then(function(s){
+    var ok=false,roles=s.staff&&s.staff.roles;
+    if(Array.isArray(roles))for(var i=0;i<roles.length;i++)if(roles[i]==='EFC'||roles[i]==='ADMIN')ok=true;
+    if(!ok||s.staff.forceReset)throw Error('EFC or administrator access required.');
+    token=s.token;$('gate').hidden=true;$('dash').hidden=false;
+    if(s.offline){EFCStaffSession.banner(s);status('Offline: DFAC analytics load when internet returns.','error');return;}
+    EFCStaffSession.banner(null);load();
+  }).catch(function(e){EFCStaffSession.banner(null);gate(e.message||'Sign in with an EFC or administrator account.');});
+}
+$('retry').onclick=start;$('refresh').onclick=load;$('days').onchange=load;
+window.addEventListener('online',function(){if(token)start();});
+start();
+})();
+</script>
+</body>
+</html>
