@@ -1,0 +1,24 @@
+{
+  "name": "DFAC Visitor Sign-In",
+  "short_name": "DFAC Sign-In",
+  "id": "./DFAC%20Visitors/",
+  "start_url": "./DFAC%20Visitors/index.html",
+  "scope": "./DFAC%20Visitors/",
+  "display": "standalone",
+  "background_color": "#f2f6fa",
+  "theme_color": "#102d4b",
+  "icons": [
+    {
+      "src": "./Icons/Visitor.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./Icons/Visitor.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
