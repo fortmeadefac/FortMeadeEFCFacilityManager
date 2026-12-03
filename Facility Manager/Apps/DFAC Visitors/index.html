@@ -15,7 +15,7 @@
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .kiosk{max-width:980px;margin:0 auto;padding:22px 22px 10px;min-height:100%;display:flex;flex-direction:column}
-.hero{padding:26px 28px;border-radius:22px;background:linear-gradient(115deg,#0c2239,#173f65);color:#fff;text-align:center}
+.hero{position:relative;padding:26px 28px;border-radius:22px;background:linear-gradient(115deg,#0c2239,#173f65);color:#fff;text-align:center}
 .hero small{display:block;letter-spacing:.08em;font-size:13px;opacity:.85}
 .hero h1{margin:8px 0 6px;font-size:40px}
 .hero p{margin:0;font-size:19px;opacity:.92}
@@ -28,7 +28,7 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica
 .branch.air-force{background:#a9d6f5;color:#103f63}.branch.army{background:#b9d6a3;color:#2b4d24}
 .branch.space-force{background:#c8b6e8;color:#38265e}.branch.navy{background:#9db7df;color:#132e55}
 .branch.marines{background:#f0a6a6;color:#671a1a}.branch.coast-guard{background:#f6b98b;color:#693611}
-.branch.civilian{background:#f4cf8a;color:#634510}.branch.other{background:#d4d4d4;color:#353535}
+.branch.civilian{background:#f4cf8a;color:#634510}.branch.civilian{grid-column:span 2}
 .foot{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted);padding:18px 2px 8px}
 .foot a{color:var(--muted);margin-left:16px}
 .foot .sync.warn{color:#986000}.foot .sync.error{color:#a82b2b}
@@ -39,11 +39,13 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica
 .thanks p{font-size:24px;margin:0 0 8px;opacity:.95}
 .thanks .next{font-size:17px;opacity:.75;margin-top:22px}
 @media (max-width:600px){.hero h1{font-size:30px}.branch{font-size:22px;min-height:90px}.thanks h2{font-size:36px}}
+.staff-link{position:absolute;top:12px;right:14px;font-size:13px;color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:5px 12px;background:rgba(255,255,255,.08)}
 </style>
 </head>
 <body>
 <main class="kiosk">
 <header class="hero">
+<a class="staff-link" href="./analytics.html">Analytics</a>
 <small>707 FSS • DFAC</small>
 <h1>Welcome! Please sign in</h1>
 <p>Tap your branch below. No name or ID needed.</p>
@@ -67,7 +69,7 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica
 'use strict';
 var API_URL='https://script.google.com/macros/s/AKfycbz2ZxwkqDPf4WkjTvBwEZk5f9zFdrdO6kZQgNyDvZjLY3kdQ3R1O90cplsdK-qKly6D7g/exec';
 var PENDING_KEY='efcDfacPendingV1';
-var BRANCHES=['Air Force','Army','Space Force','Navy','Marines','Coast Guard','Civilian','Other'];
+var BRANCHES=['Air Force','Army','Space Force','Navy','Marines','Coast Guard','Civilian'];
 var COOLDOWN_MS=3000;     // thank-you screen; taps are ignored while it shows
 var MAX_PENDING=3000;     // offline queue cap on this device
 var pending=[],syncing=false,locked=false,lastTapAt=0,buttons=[];
