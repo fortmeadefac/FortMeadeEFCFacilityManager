@@ -21,15 +21,19 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica
 .hero h1{margin:8px 0 6px;font-size:40px}
 .hero p{margin:0;font-size:19px;opacity:.92}
 .prompt{text-align:center;font-weight:bold;font-size:18px;letter-spacing:.06em;color:var(--navy);margin:24px 0 14px}
-.branches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-gap:14px;flex:1}
+.branches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-gap:14px}
 @media (min-aspect-ratio:4/3){.branches{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.civilians{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-gap:14px}
+.prompt.civ-prompt{margin-top:20px}
 .branch{border:1px solid rgba(15,40,65,.16);border-radius:18px;font-size:30px;font-weight:bold;min-height:120px;padding:10px;cursor:pointer;font-family:inherit;-webkit-appearance:none;appearance:none;transition:transform .1s,filter .12s}
 .branch:active{transform:scale(.97);filter:brightness(.93)}
 .branch:disabled{opacity:.55}
 .branch.air-force{background:#a9d6f5;color:#103f63}.branch.army{background:#b9d6a3;color:#2b4d24}
 .branch.space-force{background:#c8b6e8;color:#38265e}.branch.navy{background:#9db7df;color:#132e55}
 .branch.marines{background:#f0a6a6;color:#671a1a}.branch.coast-guard{background:#f6b98b;color:#693611}
-.branch.civilian{background:#f4cf8a;color:#634510}.branch.civilian{grid-column:span 2}
+.branch.civilian-nsa{background:#f4cf8a;color:#634510}
+.branch.civilian-dow{background:#efc56e;color:#5a3d0c}
+.branch.civilian-other{background:#e8d4a8;color:#5c4a28}
 .foot{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted);padding:18px 2px 8px}
 .foot a{color:var(--muted);margin-left:16px}
 .foot .sync.warn{color:#986000}.foot .sync.error{color:#a82b2b}
@@ -53,6 +57,8 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica
 </header>
 <p class="prompt">TAP YOUR BRANCH</p>
 <div class="branches" id="branchButtons" role="group" aria-label="Service branch"></div>
+<p class="prompt civ-prompt">CIVILIAN</p>
+<div class="civilians" id="civilianButtons" role="group" aria-label="Civilian category"></div>
 <footer class="foot">
 <span class="sync" id="syncLabel" role="status" aria-live="polite">Checking sync status…</span>
 <span></span>
@@ -70,7 +76,12 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica
 'use strict';
 var API_URL='https://script.google.com/macros/s/AKfycbz2ZxwkqDPf4WkjTvBwEZk5f9zFdrdO6kZQgNyDvZjLY3kdQ3R1O90cplsdK-qKly6D7g/exec';
 var PENDING_KEY='efcDfacPendingV1';
-var BRANCHES=['Air Force','Army','Space Force','Navy','Marines','Coast Guard','Civilian'];
+var BRANCHES=['Air Force','Army','Space Force','Navy','Marines','Coast Guard'];
+var CIVILIAN_CHOICES=[
+  {label:'NSA',value:'Civilian - NSA',cls:'civilian-nsa'},
+  {label:'DoW',value:'Civilian - DoW',cls:'civilian-dow'},
+  {label:'Other',value:'Civilian - Other',cls:'civilian-other'}
+];
 var COOLDOWN_MS=3000;     // thank-you screen; taps are ignored while it shows
 var MAX_PENDING=3000;     // offline queue cap on this device
 var pending=[],syncing=false,locked=false,lastTapAt=0,buttons=[];
@@ -131,12 +142,18 @@ function sync(){
     showSync('Sync problem: '+msg+' ('+pending.length+' waiting)','error');
   },function(){syncing=false;showSync();});
 }
-for(var i=0;i<BRANCHES.length;i++){(function(b){
+function addBranchButton(parent,label,value,cls){
   var btn=document.createElement('button');btn.type='button';
-  btn.className='branch '+b.toLowerCase().replace(/\s+/g,'-');btn.textContent=b;
-  btn.addEventListener('click',function(){tap(b);});
-  buttons.push(btn);$('branchButtons').appendChild(btn);
-})(BRANCHES[i]);}
+  btn.className='branch '+cls;btn.textContent=label;
+  btn.addEventListener('click',function(){tap(value);});
+  buttons.push(btn);parent.appendChild(btn);
+}
+for(var i=0;i<BRANCHES.length;i++){
+  addBranchButton($('branchButtons'),BRANCHES[i],BRANCHES[i],BRANCHES[i].toLowerCase().replace(/\s+/g,'-'));
+}
+for(var c=0;c<CIVILIAN_CHOICES.length;c++){
+  addBranchButton($('civilianButtons'),CIVILIAN_CHOICES[c].label,CIVILIAN_CHOICES[c].value,CIVILIAN_CHOICES[c].cls);
+}
 load();showSync();sync();
 window.addEventListener('online',sync);
 window.addEventListener('storage',function(e){if(e.key===PENDING_KEY){load();showSync();}});

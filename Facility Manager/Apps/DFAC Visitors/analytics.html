@@ -35,12 +35,16 @@ h2{font-size:22px;margin:0 0 6px}.sub{color:var(--muted);margin:0 0 16px;font-si
 .col .bar{width:100%;max-width:40px;background:#3686bb;border-radius:4px 4px 0 0;min-height:1px}
 .col.peak .bar{background:#ef9b51}.col.today .bar{background:#1f5f8b}
 .labels{display:flex}.labels span{flex:1 1 0;min-width:22px;text-align:center;font-size:10px;color:var(--muted);padding:5px 0 0;white-space:nowrap;overflow:visible;width:0}
-.bars .row{display:grid;grid-template-columns:120px minmax(0,1fr) 110px;align-items:center;font-size:13px;margin:0 0 8px}
-.bars .name{font-weight:bold;color:var(--navy)}.bars .track{height:20px;background:#e8f0f7;border-radius:6px;overflow:hidden;margin:0 10px}
+.bars .row{display:grid;grid-template-columns:150px minmax(0,1fr) 110px;align-items:center;font-size:13px;margin:0 0 8px}
+.bars .name{font-weight:bold;color:var(--navy);line-height:1.25;padding-right:4px}
+.bars .track{height:20px;background:#e8f0f7;border-radius:6px;overflow:hidden;margin:0 10px}
 .bars .fill{height:100%;background:#3686bb;border-radius:6px}.bars .row.peak .fill{background:#ef9b51}
 .bars .val{text-align:right;font-weight:bold}
+.bars .row.sub .name{font-weight:600;padding-left:16px;color:#3b4f63}
+.bars .row.sub{margin:0 0 6px}
 .fill.air-force{background:#a9d6f5}.fill.army{background:#b9d6a3}.fill.space-force{background:#c8b6e8}.fill.navy{background:#9db7df}
 .fill.marines{background:#f0a6a6}.fill.coast-guard{background:#f6b98b}.fill.civilian{background:#f4cf8a}.fill.other{background:#d4d4d4}
+.fill.civilian-nsa{background:#f4cf8a}.fill.civilian-dow{background:#efc56e}.fill.civilian-other{background:#e8d4a8}.fill.civilian-unspecified{background:#d4c4a0}
 .heat-wrap{overflow-x:auto}.heat{border-collapse:separate;border-spacing:3px;width:100%;table-layout:fixed}
 .heat th{font-size:11px;color:var(--muted);font-weight:600;padding:6px 1px}.heat td{text-align:center;border-radius:5px;padding:9px 1px;font-size:11px;font-weight:bold}
 .two{display:grid;grid-template-columns:1fr 1fr;grid-gap:26px}
@@ -57,7 +61,7 @@ h2{font-size:22px;margin:0 0 6px}.sub{color:var(--muted);margin:0 0 16px;font-si
 .col.partial .bar{background:#9cc4e0}.col.peak.partial .bar{background:#f3c08f}
 .two.one{grid-template-columns:1fr}
 @media (max-width:480px){.hero .facility{font-size:18px}}
-@media (max-width:760px){.kpis{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.bars .row{grid-template-columns:96px minmax(0,1fr) 96px}.app{padding:12px}.panel{padding:17px}}
+@media (max-width:760px){.kpis{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.bars .row{grid-template-columns:118px minmax(0,1fr) 90px}.app{padding:12px}.panel{padding:17px}}
 </style>
 </head>
 <body>
@@ -132,7 +136,7 @@ h2{font-size:22px;margin:0 0 6px}.sub{color:var(--muted);margin:0 0 16px;font-si
 <div id="heat" class="heat-wrap"><div class="empty">No data loaded yet.</div></div>
 
 <h3 class="title">Branch Breakdown</h3>
-<p class="desc">Visits by branch for the selected period.</p>
+<p class="desc">Visits by branch for the selected period. Civilian is the total of NSA, DoW, Other, and any older Civilian taps recorded before those choices were added.</p>
 <div id="branches" class="bars"><div class="empty">No data loaded yet.</div></div>
 
 <p class="note">Only the branch and the time of each tap are recorded. No names, units, or IDs are collected or shown.</p>
@@ -154,7 +158,7 @@ function one(n){var x=Math.round(num(n)*10)/10;return String(x);}
 function plural(n,w){return n+' '+w+(n===1?'':'s');}
 function shortDate(iso){var p=String(iso).split('-');return MONTHS[Number(p[1])-1]+' '+Number(p[2]);}
 function hourLabel(h){var n=Number(String(h).slice(0,2));var s=n%12===0?12:n%12;return s+(n<12?' AM':' PM');}
-function slug(b){return String(b).toLowerCase().replace(/\s+/g,'-');}
+function slug(b){return String(b).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-/,'').replace(/-$/,'');}
 var DAYNAMES={Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday',Fri:'Friday',Sat:'Saturday',Sun:'Sunday'};
 var FULLMONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 var MAX_SPAN=400;
@@ -235,7 +239,7 @@ function barList(box,items){
   clear(box);
   var max=1,i;for(i=0;i<items.length;i++)if(items[i].value>max)max=items[i].value;
   for(i=0;i<items.length;i++){
-    var it=items[i],row=el('div','row'+(it.peak?' peak':''));
+    var it=items[i],row=el('div','row'+(it.peak?' peak':'')+(it.cls?' '+it.cls:''));
     row.appendChild(el('span','name',it.name));
     var t=el('div','track'),f=el('div','fill'+(it.fill?' '+it.fill:''));f.style.width=(it.value/max*100)+'%';t.appendChild(f);row.appendChild(t);
     row.appendChild(el('span','val',it.text));box.appendChild(row);
@@ -326,8 +330,27 @@ function render(d){
     tb.appendChild(r);});
   tbl.appendChild(tb);hb.appendChild(tbl);
 
-  items=[];for(i=0;i<branches.length;i++){var b=branches[i];
-    items.push({name:b.branch,value:b.count,text:b.count+' · '+b.percent+'%',fill:slug(b.branch)});}
+  items=[];
+  var breakdown=d.civilianBreakdown||[];
+  function breakdownLabel(name){
+    if(name==='Civilian - NSA')return 'NSA';
+    if(name==='Civilian - DoW')return 'DoW';
+    if(name==='Civilian - Other')return 'Other';
+    if(name==='Civilian (unspecified)')return 'Unspecified';
+    return name;
+  }
+  for(i=0;i<branches.length;i++){
+    var b=branches[i];
+    items.push({name:b.branch,value:b.count,text:b.count+' · '+b.percent+'%',fill:slug(b.branch)});
+    if(b.branch==='Civilian'){
+      var j,bd;
+      for(j=0;j<breakdown.length;j++){
+        bd=breakdown[j];
+        if(!bd.count && bd.branch==='Civilian (unspecified)')continue;
+        items.push({name:breakdownLabel(bd.branch),value:bd.count,text:bd.count+' · '+bd.percent+'%',fill:slug(bd.branch),cls:'sub'});
+      }
+    }
+  }
   barList($('branches'),items);
 }
 function load(){
