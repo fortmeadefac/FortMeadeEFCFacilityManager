@@ -440,6 +440,23 @@ h1 {
     color: #842929;
 }
 
+.event-outbound {
+    background: #fce4cd;
+    color: #89430d;
+    cursor: default;
+    white-space: normal;
+    overflow-wrap: break-word;
+}
+
+.outbound-calendar-status {
+    background: white;
+    padding: 8px 15px;
+    color: #725700;
+    font-size: 13px;
+}
+
+.outbound-calendar-status:empty { display: none; }
+
 .event-cancelled {
     background: #ddd;
     color: #666;
@@ -473,6 +490,7 @@ h1 {
 .legend-pending { background: #f5e4a8; }
 .legend-denied { background: #f2b6b6; }
 .legend-cancelled { background: #ddd; }
+.legend-outbound { background: #fce4cd; }
 
 
 /* =========================
@@ -840,6 +858,8 @@ onclick="nextMonth()">
 </div>
 
 
+<div id="outboundCalendarStatus" class="outbound-calendar-status" role="status"></div>
+
 <div
 class="calendar"
 id="calendar">
@@ -866,6 +886,11 @@ Denied
 <div class="legend-item">
 <span class="legend-color legend-cancelled"></span>
 Cancelled
+</div>
+
+<div class="legend-item">
+<span class="legend-color legend-outbound"></span>
+Outbound
 </div>
 
 </div>
@@ -1058,6 +1083,7 @@ Close
 
 
 <script src="../../../Staff/efc-staff-session.js"></script>
+<script src="../In-Out%20Processing/inout-logic.js"></script>
 <script>
 
 
@@ -1102,6 +1128,11 @@ const PENDING_KEY =
 let requests = [];
 
 let serverRequests = [];
+
+// Member Tracking entries are read-only and held in memory, never in the leave cache.
+var outboundCalendarEvents = [];
+var outboundCalendarMessage = "Loading outbound dates...";
+var outboundCalendarLoading = false;
 
 let pendingActions = [];
 
@@ -1782,6 +1813,7 @@ function switchView(view) {
         .add("active");
 
         renderCalendar();
+        loadOutboundCalendar();
 
     }
 
@@ -2588,6 +2620,48 @@ function updateSummary() {
    CALENDAR
 ========================================================= */
 
+// Reuse the authenticated Member Tracking list and its existing date rule.
+async function loadOutboundCalendar() {
+    if (!efcLeaveAuthorized || outboundCalendarLoading) return;
+    if (efcLeaveOffline || navigator.onLine === false) {
+        outboundCalendarEvents = [];
+        outboundCalendarMessage = "Outbound dates require an internet connection.";
+        renderCalendar();
+        return;
+    }
+    outboundCalendarLoading = true;
+    var token = efcLeaveToken;
+    try {
+        var response = await fetch(API_URL, {
+            method: "POST",
+            body: JSON.stringify({action: "inoutList", token: token})
+        });
+        if (!response.ok) throw new Error("Server unavailable.");
+        var data = await response.json();
+        if (!data || data.authFailed || !data.success || !Array.isArray(data.records) || !window.InOutLogic) {
+            throw new Error("Member Tracking unavailable.");
+        }
+        if (!efcLeaveAuthorized || token !== efcLeaveToken || efcLeaveOffline || navigator.onLine === false) {
+            throw new Error("Session or connection changed.");
+        }
+        var events = [];
+        data.records.forEach(function (record) {
+            if (!record || record.archived || !record.name) return;
+            var date = window.InOutLogic.outboundFor(record);
+            if (!window.InOutLogic.validYmd(date)) return;
+            events.push({date: date, name: String(record.name)});
+        });
+        outboundCalendarEvents = events;
+        outboundCalendarMessage = "";
+    } catch (error) {
+        outboundCalendarEvents = [];
+        outboundCalendarMessage = "Outbound dates unavailable. Sync or reconnect to load them.";
+    } finally {
+        outboundCalendarLoading = false;
+        renderCalendar();
+    }
+}
+
 function renderCalendar() {
 
     const calendar =
@@ -2596,6 +2670,13 @@ function renderCalendar() {
     );
 
     calendar.innerHTML = "";
+    var outboundStatus = document.getElementById("outboundCalendarStatus");
+    var outboundMessage = efcLeaveOffline || navigator.onLine === false
+        ? "Outbound dates require an internet connection."
+        : outboundCalendarMessage;
+    if (outboundStatus.textContent !== outboundMessage) {
+        outboundStatus.textContent = outboundMessage;
+    }
 
 
     const year =
@@ -2889,6 +2970,18 @@ function renderCalendar() {
 
         });
 
+
+        if (!efcLeaveOffline && navigator.onLine !== false) {
+            outboundCalendarEvents.forEach(function (outbound) {
+                if (outbound.date !== dateString) return;
+                var event = document.createElement("div");
+                var label = outbound.name + " - Outbound";
+                event.className = "calendar-event event-outbound";
+                event.textContent = label;
+                event.title = label;
+                dayBox.appendChild(event);
+            });
+        }
 
         calendar.appendChild(
             dayBox
@@ -4577,6 +4670,8 @@ async function loadServerRequests() {
 
     }
 
+    await loadOutboundCalendar();
+
 }
 
 
@@ -4786,6 +4881,12 @@ setInterval(
 
 );
 
+
+window.addEventListener("offline", function () {
+    outboundCalendarEvents = [];
+    outboundCalendarMessage = "Outbound dates require an internet connection.";
+    if (efcLeaveAuthorized) renderCalendar();
+});
 
 window.addEventListener(
 
