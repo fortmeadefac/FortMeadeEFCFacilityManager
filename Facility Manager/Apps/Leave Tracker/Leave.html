@@ -448,6 +448,14 @@ h1 {
     overflow-wrap: break-word;
 }
 
+.event-indoc1 {
+    background: #d6e4f7;
+    color: #1c3f73;
+    cursor: default;
+    white-space: normal;
+    overflow-wrap: break-word;
+}
+
 .outbound-calendar-status {
     background: white;
     padding: 8px 15px;
@@ -491,6 +499,7 @@ h1 {
 .legend-denied { background: #f2b6b6; }
 .legend-cancelled { background: #ddd; }
 .legend-outbound { background: #fce4cd; }
+.legend-indoc1 { background: #d6e4f7; }
 
 
 /* =========================
@@ -893,6 +902,11 @@ Cancelled
 Outbound
 </div>
 
+<div class="legend-item">
+<span class="legend-color legend-indoc1"></span>
+Indoc Day 1
+</div>
+
 </div>
 
 </div>
@@ -1131,7 +1145,7 @@ let serverRequests = [];
 
 // Member Tracking entries are read-only and held in memory, never in the leave cache.
 var outboundCalendarEvents = [];
-var outboundCalendarMessage = "Loading outbound dates...";
+var outboundCalendarMessage = "Loading outbound and Indoc Day 1 dates...";
 var outboundCalendarLoading = false;
 
 let pendingActions = [];
@@ -2625,7 +2639,7 @@ async function loadOutboundCalendar() {
     if (!efcLeaveAuthorized || outboundCalendarLoading) return;
     if (efcLeaveOffline || navigator.onLine === false) {
         outboundCalendarEvents = [];
-        outboundCalendarMessage = "Outbound dates require an internet connection.";
+        outboundCalendarMessage = "Outbound and Indoc Day 1 dates require an internet connection.";
         renderCalendar();
         return;
     }
@@ -2648,14 +2662,19 @@ async function loadOutboundCalendar() {
         data.records.forEach(function (record) {
             if (!record || record.archived || !record.name) return;
             var date = window.InOutLogic.outboundFor(record);
-            if (!window.InOutLogic.validYmd(date)) return;
-            events.push({date: date, name: String(record.name)});
+            if (window.InOutLogic.validYmd(date)) {
+                events.push({date: date, name: String(record.name), kind: "outbound"});
+            }
+            // Member Tracking Indoc Day 1, same record and same request.
+            if (window.InOutLogic.validYmd(record.indocDay1)) {
+                events.push({date: record.indocDay1, name: String(record.name), kind: "indoc1"});
+            }
         });
         outboundCalendarEvents = events;
         outboundCalendarMessage = "";
     } catch (error) {
         outboundCalendarEvents = [];
-        outboundCalendarMessage = "Outbound dates unavailable. Sync or reconnect to load them.";
+        outboundCalendarMessage = "Outbound and Indoc Day 1 dates unavailable. Sync or reconnect to load them.";
     } finally {
         outboundCalendarLoading = false;
         renderCalendar();
@@ -2672,7 +2691,7 @@ function renderCalendar() {
     calendar.innerHTML = "";
     var outboundStatus = document.getElementById("outboundCalendarStatus");
     var outboundMessage = efcLeaveOffline || navigator.onLine === false
-        ? "Outbound dates require an internet connection."
+        ? "Outbound and Indoc Day 1 dates require an internet connection."
         : outboundCalendarMessage;
     if (outboundStatus.textContent !== outboundMessage) {
         outboundStatus.textContent = outboundMessage;
@@ -2975,8 +2994,9 @@ function renderCalendar() {
             outboundCalendarEvents.forEach(function (outbound) {
                 if (outbound.date !== dateString) return;
                 var event = document.createElement("div");
-                var label = outbound.name + " - Outbound";
-                event.className = "calendar-event event-outbound";
+                var isIndoc = outbound.kind === "indoc1";
+                var label = outbound.name + (isIndoc ? " - Indoc Day 1" : " - Outbound");
+                event.className = "calendar-event " + (isIndoc ? "event-indoc1" : "event-outbound");
                 event.textContent = label;
                 event.title = label;
                 dayBox.appendChild(event);
@@ -4884,7 +4904,7 @@ setInterval(
 
 window.addEventListener("offline", function () {
     outboundCalendarEvents = [];
-    outboundCalendarMessage = "Outbound dates require an internet connection.";
+    outboundCalendarMessage = "Outbound and Indoc Day 1 dates require an internet connection.";
     if (efcLeaveAuthorized) renderCalendar();
 });
 
