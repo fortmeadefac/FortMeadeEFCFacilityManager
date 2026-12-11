@@ -23,7 +23,7 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica
 .prompt{text-align:center;font-weight:bold;font-size:18px;letter-spacing:.06em;color:var(--navy);margin:24px 0 14px}
 .branches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-gap:14px}
 @media (min-aspect-ratio:4/3){.branches{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.civilians{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-gap:14px}
+.civilians{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-gap:14px}
 .prompt.civ-prompt{margin-top:20px}
 .branch{border:1px solid rgba(15,40,65,.16);border-radius:18px;font-size:30px;font-weight:bold;min-height:120px;padding:10px;cursor:pointer;font-family:inherit;-webkit-appearance:none;appearance:none;transition:transform .1s,filter .12s}
 .branch:active{transform:scale(.97);filter:brightness(.93)}
@@ -31,9 +31,8 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica
 .branch.air-force{background:#a9d6f5;color:#103f63}.branch.army{background:#b9d6a3;color:#2b4d24}
 .branch.space-force{background:#c8b6e8;color:#38265e}.branch.navy{background:#9db7df;color:#132e55}
 .branch.marines{background:#f0a6a6;color:#671a1a}.branch.coast-guard{background:#f6b98b;color:#693611}
-.branch.civilian-nsa{background:#f4cf8a;color:#634510}
-.branch.civilian-dow{background:#efc56e;color:#5a3d0c}
-.branch.civilian-other{background:#e8d4a8;color:#5c4a28}
+.branch.civilian-federal{background:#f4cf8a;color:#634510}
+.branch.civilian-contractor{background:#e8d4a8;color:#5c4a28}
 .foot{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted);padding:18px 2px 8px}
 .foot a{color:var(--muted);margin-left:16px}
 .foot .sync.warn{color:#986000}.foot .sync.error{color:#a82b2b}
@@ -78,9 +77,8 @@ var API_URL='https://script.google.com/macros/s/AKfycbz2ZxwkqDPf4WkjTvBwEZk5f9zF
 var PENDING_KEY='efcDfacPendingV1';
 var BRANCHES=['Air Force','Army','Space Force','Navy','Marines','Coast Guard'];
 var CIVILIAN_CHOICES=[
-  {label:'NSA',value:'Civilian - NSA',cls:'civilian-nsa'},
-  {label:'DoW',value:'Civilian - DoW',cls:'civilian-dow'},
-  {label:'Other',value:'Civilian - Other',cls:'civilian-other'}
+  {label:'Federal',value:'Civilian - Federal',cls:'civilian-federal'},
+  {label:'Contractor',value:'Civilian - Contractor',cls:'civilian-contractor'}
 ];
 var COOLDOWN_MS=3000;     // thank-you screen; taps are ignored while it shows
 var MAX_PENDING=3000;     // offline queue cap on this device

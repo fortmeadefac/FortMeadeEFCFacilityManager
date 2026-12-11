@@ -1,4 +1,4 @@
-const CACHE_NAME = "efc-tools-v42";
+const CACHE_NAME = "efc-tools-v44";
 
 const CORE_FILES = [
   // Main EFC landing page
