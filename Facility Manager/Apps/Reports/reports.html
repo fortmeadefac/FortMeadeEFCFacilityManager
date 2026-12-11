@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/png" sizes="512x512" href="../Icons/Inventory.png">
+<link rel="apple-touch-icon" href="../Icons/Inventory.png">
+<meta name="theme-color" content="#102d4b">
+<title>Reports</title>
+<style>
+:root{--navy:#112d4a;--blue:#17669b;--line:#cbd9e7;--bg:#f2f6fa;--text:#14283e;--muted:#566c81}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif}
+[hidden]{display:none!important}
+.efc-return-home-bar{display:flex;padding:9px 16px;background:#0b1f33}
+.efc-return-home-bar a{display:inline-block;padding:9px 14px;color:#fff;background:#163b61;border:1px solid rgba(255,255,255,.35);border-radius:8px;font:600 14px Arial,sans-serif;text-decoration:none}
+.app{max-width:980px;margin:0 auto;padding:22px}
+.hero{padding:22px 24px;border-radius:20px;background:linear-gradient(115deg,#0c2239,#173f65);color:#fff}
+.hero h1{margin:0 0 6px;font-size:30px}.hero p{margin:0;opacity:.9;font-size:14px;line-height:1.45}
+.panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;margin-top:18px}
+h2{font-size:21px;margin:0 0 6px}
+.sub{color:var(--muted);margin:0 0 14px;font-size:13px;line-height:1.5}
+.controls{display:flex;flex-wrap:wrap;align-items:center}
+.controls>*{margin:0 10px 10px 0}
+.pre{border:1px solid var(--line);border-radius:10px;background:#fff;padding:11px 16px;font-size:15px;color:var(--navy);cursor:pointer}
+.pre.on{background:#17669b;border-color:#17669b;color:#fff;font-weight:bold}
+.dateinp{padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px;color:var(--navy);background:#fff;width:150px}
+.go{border:0;border-radius:10px;background:#112d4a;color:#fff;padding:11px 18px;font-size:15px;cursor:pointer}
+.secondary{border:1px solid var(--line);border-radius:9px;background:#fff;padding:10px 15px;color:var(--navy);cursor:pointer;font-size:14px}
+label{font-weight:bold;font-size:14px}
+.status{font-size:13px;min-height:18px;color:var(--muted);margin:2px 0}
+.status.error{color:#a82b2b}.status.good{color:#146b39}
+.range{font-size:15px;font-weight:bold;color:var(--navy);margin:6px 0 2px}
+.warn{background:#fff4d6;border:1px solid #e0b040;color:#5a3d00;border-radius:12px;padding:11px 14px;font-size:13px;line-height:1.5;margin:12px 0 0}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-gap:12px;margin:8px 0 14px}
+.kpi{background:#f1f6fa;border:1px solid #e0eaf2;padding:13px;border-radius:13px}
+.kpi small{display:block;font-size:12px;color:var(--muted)}
+.kpi strong{display:block;font-size:24px;margin:6px 0 2px}
+.kpi span{font-size:12px;color:var(--muted)}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.t{border-collapse:collapse;width:100%;font-size:14px;margin:0 0 14px}
+table.t th{background:#eaf1f7;text-align:left;padding:8px 10px;border-bottom:2px solid var(--line);font-size:12px;color:var(--navy);white-space:nowrap}
+table.t td{padding:8px 10px;border-bottom:1px solid #e3ebf3;vertical-align:top}
+table.t th.n,table.t td.n{text-align:right;white-space:nowrap}
+table.t tr.total td{font-weight:bold;border-top:2px solid var(--line)}
+table.t td.sub2{padding-left:24px;color:#3b4f63}
+.h3{font-size:15px;margin:14px 0 6px;color:var(--navy)}
+.note{font-size:12px;color:var(--muted);line-height:1.5;margin:6px 0}
+.empty{padding:16px;text-align:center;background:#f5f8fb;border-radius:12px;color:var(--muted);font-size:14px}
+.err{padding:14px;background:#fdecec;border:1px solid #e9b4b4;border-radius:12px;color:#8a2020;font-size:14px}
+.filters{display:flex;flex-wrap:wrap;align-items:center;margin:4px 0 8px}.filters>*{margin:0 10px 8px 0}
+.filters input,.filters select{padding:9px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px;color:var(--navy);background:#fff}
+.copybox{width:100%;height:160px;font:12px/1.4 monospace;border:1px solid var(--line);border-radius:10px;padding:8px}
+@media (max-width:640px){.kpis{grid-template-columns:1fr}.app{padding:12px}.dateinp{width:140px}}
+@media print{
+  .efc-return-home-bar,.noprint,#efcGate,#efcOfflineBanner{display:none!important}
+  body{background:#fff}.app{max-width:none;padding:0}
+  .hero{background:#fff;color:#000;border:1px solid #000;border-radius:0;padding:10px}
+  .panel{border:1px solid #999;border-radius:0;page-break-inside:avoid;margin-top:10px}
+  .tw{overflow:visible}
+}
+</style>
+</head>
+<body class="efc-locked"><style>
+body.efc-locked>:not(#efcGate){display:none!important}
+#efcGate{position:fixed;top:0;right:0;bottom:0;left:0;background:#eef4f8;z-index:100000;display:flex;align-items:center;justify-content:center;padding:20px;font:16px system-ui,Arial}
+#efcGate>div{background:#fff;border-radius:12px;padding:28px;max-width:420px}
+#efcGate a{color:#064b75}
+</style><div id="efcGate"><div><h2>EFC staff sign-in required</h2><p id="efcGateMessage">Checking your staff session…</p><a href="../../../Staff/staff-login.html">Open Staff Login</a> · <a href="../../../index.html">Return Home</a></div></div>
+<nav class="efc-return-home-bar" aria-label="Home navigation"><a href="../../../index.html">← Return Home</a></nav>
+
+<div class="app">
+  <div class="hero">
+    <h1>Reports</h1>
+    <p>Pick a time period. Visitor, headcount, supply, checkout and member counts for any range, including days that were already cleaned up to numbers only.</p>
+  </div>
+
+  <div class="panel noprint">
+    <div class="controls" id="presets" role="group" aria-label="Time period">
+      <button type="button" class="pre" data-m="1">Last 1 month</button>
+      <button type="button" class="pre on" data-m="3">Last 3 months</button>
+      <button type="button" class="pre" data-m="6">Last 6 months</button>
+      <button type="button" class="pre" data-m="12">Last 12 months</button>
+    </div>
+    <div class="controls">
+      <label for="d1">Custom: from</label>
+      <input class="dateinp" type="date" id="d1" placeholder="YYYY-MM-DD">
+      <label for="d2">to</label>
+      <input class="dateinp" type="date" id="d2" placeholder="YYYY-MM-DD">
+      <button type="button" class="go" id="goCustom">Run report</button>
+    </div>
+    <div class="controls">
+      <button type="button" class="secondary" id="btnPrint">Print / save as PDF</button>
+      <button type="button" class="secondary" id="btnCsv">Download CSV</button>
+    </div>
+    <div class="status" id="status" role="status"></div>
+  </div>
+
+  <div id="out">
+    <div class="panel"><div class="empty">Loading…</div></div>
+  </div>
+
+  <div class="panel" id="csvPanel" hidden>
+    <h2>Copy the CSV</h2>
+    <p class="sub">This device cannot download files from the page. Select all of the text below, copy it, and paste it into a spreadsheet or note.</p>
+    <textarea class="copybox" id="csvText" readonly></textarea>
+  </div>
+</div>
+
+<script src="../../../Staff/efc-staff-session.js"></script>
+<script>
+var API_URL="https://script.google.com/macros/s/AKfycbz2ZxwkqDPf4WkjTvBwEZk5f9zFdrdO6kZQgNyDvZjLY3kdQ3R1O90cplsdK-qKly6D7g/exec";
+var token="";
+var lastReport=null;
+var busy=false;
+var supplyFilter={q:"",cat:""};
+
+function $(id){return document.getElementById(id);}
+function el(tag,text,cls){var e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined&&text!==null)e.appendChild(document.createTextNode(String(text)));return e;}
+function clear(n){while(n.firstChild)n.removeChild(n.firstChild);}
+function fmt(n){return Number(n||0).toLocaleString("en-US");}
+function fmt1(n){var x=Math.round(Number(n||0)*10)/10;return x.toLocaleString("en-US",{minimumFractionDigits:0,maximumFractionDigits:1});}
+function usDate(iso){var p=String(iso||"").split("-");return p.length===3?p[1]+"/"+p[2]+"/"+p[0]:"";}
+var MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function monthLabel(k){var p=String(k).split("-");return MONTHS[Number(p[1])-1]+" "+p[0];}
+function setStatus(msg,cls){var s=$("status");s.textContent=msg||"";s.className="status"+(cls?" "+cls:"");}
+
+/* ---------- table helpers (all text goes in with textContent; nothing from the Sheet is ever parsed as HTML) ---------- */
+function table(heads,rows,opts){
+  opts=opts||{};
+  var wrap=el("div",null,"tw"),t=el("table",null,"t"),thead=el("thead"),hr=el("tr"),tb=el("tbody"),i,j;
+  for(i=0;i<heads.length;i++){var th=el("th",heads[i].label);if(heads[i].num)th.className="n";hr.appendChild(th);}
+  thead.appendChild(hr);t.appendChild(thead);
+  for(i=0;i<rows.length;i++){
+    var tr=el("tr");if(rows[i].total)tr.className="total";
+    for(j=0;j<rows[i].cells.length;j++){
+      var td=el("td",rows[i].cells[j]);var c="";
+      if(heads[j]&&heads[j].num)c="n";if(rows[i].sub&&j===0)c+=" sub2";
+      if(c)td.className=c.replace(/^ /,"");
+      tr.appendChild(td);
+    }
+    tb.appendChild(tr);
+  }
+  t.appendChild(tb);wrap.appendChild(t);return wrap;
+}
+function kpis(list){
+  var g=el("div",null,"kpis"),i;
+  for(i=0;i<list.length;i++){var k=el("div",null,"kpi");k.appendChild(el("small",list[i][0]));k.appendChild(el("strong",list[i][1]));if(list[i][2])k.appendChild(el("span",list[i][2]));g.appendChild(k);}
+  return g;
+}
+function panel(title,sub){var p=el("div",null,"panel");p.appendChild(el("h2",title));if(sub)p.appendChild(el("p",sub,"sub"));return p;}
+function dataFromNote(r,dataFrom){
+  if(dataFrom&&r.range.startDate<dataFrom)return "Records for this section start on "+usDate(dataFrom)+". Days in the range before that have none.";
+  return "";
+}
+function addNote(p,txt){if(txt)p.appendChild(el("p",txt,"note"));}
+function sectionError(p,s){if(s&&s.error){p.appendChild(el("div","This section could not be built: "+s.error,"err"));return true;}return false;}
+
+/* ---------- sections ---------- */
+function visitSection(r,s,title,sub,extraNote){
+  var p=panel(title,sub);
+  if(sectionError(p,s))return p;
+  if(!s.total){p.appendChild(el("div","No visits recorded in this period.","empty"));addNote(p,dataFromNote(r,s.dataFrom));return p;}
+  var k=[["Total visits",fmt(s.total),"in the period"],["Days with visits",fmt(s.daysWithVisits),""]];
+  if(s.fromArchive)k.push(["From archived numbers",fmt(s.fromArchive),"of "+fmt(s.total)+" (the rest is recent detail)"]);
+  p.appendChild(kpis(k));
+  var rows=[],i;
+  for(i=0;i<s.branches.length;i++){var b=s.branches[i];rows.push({cells:[b.branch,fmt(b.count),fmt1(b.percent)+"%"],sub:!!b.civilian});}
+  rows.push({cells:["Total",fmt(s.total),"100%"],total:true});
+  p.appendChild(table([{label:"Branch"},{label:"Visits",num:true},{label:"Share",num:true}],rows));
+  if(s.civilianTotal!==undefined)addNote(p,"All Civilian choices together: "+fmt(s.civilianTotal)+" ("+fmt1(s.total?Math.round(s.civilianTotal*1000/s.total)/10:0)+"%).");
+  if(s.months.length>1){
+    p.appendChild(el("div","By month","h3"));
+    var mr=[];for(i=0;i<s.months.length;i++)mr.push({cells:[monthLabel(s.months[i].month),fmt(s.months[i].count)]});
+    p.appendChild(table([{label:"Month"},{label:"Visits",num:true}],mr));
+    addNote(p,"The first and last month may be partial, depending on the dates chosen.");
+  }
+  addNote(p,extraNote);addNote(p,dataFromNote(r,s.dataFrom));
+  return p;
+}
+function headcountSection(r,s){
+  var p=panel("Gym headcount","Hourly headcounts taken by staff on the Visitor Tracking page.");
+  if(sectionError(p,s))return p;
+  if(!s.snapshots){p.appendChild(el("div","No hourly headcounts in this period.","empty"));addNote(p,dataFromNote(r,s.dataFrom));return p;}
+  p.appendChild(kpis([
+    ["Highest headcount",s.peak?fmt(s.peak.count):"-",s.peak?(s.peak.date+(s.peak.time?" at "+s.peak.time:"")):""],
+    ["Busiest hour (average)",s.busiestHour?s.busiestHour.hour:"-",s.busiestHour?fmt1(s.busiestHour.average)+" people":""],
+    ["Days measured",fmt(s.daysMeasured),fmt(s.snapshots)+" headcounts"]
+  ]));
+  var rows=[],i;for(i=0;i<s.hours.length;i++)rows.push({cells:[s.hours[i].hour,fmt1(s.hours[i].average),fmt(s.hours[i].days)]});
+  p.appendChild(table([{label:"Hour"},{label:"Average people",num:true},{label:"Days measured",num:true}],rows));
+  addNote(p,dataFromNote(r,s.dataFrom));
+  return p;
+}
+function supplyRows(s){
+  var q=supplyFilter.q.toLowerCase(),out=[],i;
+  for(i=0;i<s.items.length;i++){
+    var it=s.items[i];
+    if(supplyFilter.cat&&it.category!==supplyFilter.cat)continue;
+    if(q&&String(it.name).toLowerCase().indexOf(q)===-1)continue;
+    out.push(it);
+  }
+  return out;
+}
+function drawSupplyTable(holder,s){
+  clear(holder);
+  var list=supplyRows(s);
+  if(!list.length){holder.appendChild(el("div",s.items.length?"No items match that filter.":"No inventory changes were recorded in this period.","empty"));return;}
+  var rows=[],i;
+  for(i=0;i<list.length;i++){
+    var it=list[i];
+    var stock=it.currentQuantity===null?"removed":fmt(it.currentQuantity)+(it.unit?" "+it.unit:"");
+    rows.push({cells:[it.name+(it.removedFromInventory?" (removed from Inventory)":""),it.category||"",fmt(it.used),fmt(it.added),(it.net>0?"+":"")+fmt(it.net),fmt(it.loanedOut),fmt(it.returned),stock]});
+  }
+  holder.appendChild(table([{label:"Item"},{label:"Category"},{label:"Used (−)",num:true},{label:"Added (+)",num:true},{label:"Net",num:true},{label:"Loaned out",num:true},{label:"Returned",num:true},{label:"In stock now",num:true}],rows));
+}
+function suppliesSection(r,s){
+  var p=panel("Supplies used","From the Inventory page's history. Used is stock taken out with the − button; Added is stock put in with the + button.");
+  if(sectionError(p,s))return p;
+  var f=el("div",null,"filters noprint");
+  var inp=el("input");inp.type="search";inp.placeholder="Find an item (e.g. toilet paper)";inp.value=supplyFilter.q;inp.setAttribute("aria-label","Find an item");
+  var sel=el("select");sel.setAttribute("aria-label","Category");
+  var cats={},i;for(i=0;i<s.items.length;i++)if(s.items[i].category)cats[s.items[i].category]=true;
+  var o=el("option","All categories");o.value="";sel.appendChild(o);
+  var names=Object.keys(cats).sort();for(i=0;i<names.length;i++){o=el("option",names[i]);o.value=names[i];sel.appendChild(o);}
+  sel.value=supplyFilter.cat;
+  f.appendChild(inp);f.appendChild(sel);p.appendChild(f);
+  var holder=el("div");p.appendChild(holder);
+  drawSupplyTable(holder,s);
+  inp.oninput=function(){supplyFilter.q=inp.value;drawSupplyTable(holder,s);};
+  sel.onchange=function(){supplyFilter.cat=sel.value;drawSupplyTable(holder,s);};
+  addNote(p,"Loaned out / Returned are equipment checked out and back in through Checkout. That is not used up, so it is kept apart from Used.");
+  addNote(p,"Accuracy depends on how staff record stock. If a − is tapped by mistake and fixed with a +, both show (Net still comes out right). Changes made with the Edit button or by deleting an item are not recorded in the history, so they are not here.");
+  addNote(p,dataFromNote(r,s.dataFrom));
+  if(s.skippedRows)addNote(p,s.skippedRows+" history row(s) with an unreadable date or number were skipped.");
+  return p;
+}
+function checkoutSection(r,s){
+  var p=panel("Equipment and uniform checkouts","From the Checkout page. Counts only; no patron names.");
+  if(sectionError(p,s))return p;
+  if(!s.loans){p.appendChild(el("div","No checkouts in this period.","empty"));addNote(p,dataFromNote(r,s.dataFrom));return p;}
+  p.appendChild(kpis([["Checkouts",fmt(s.loans),"one per item"],["Still open right now",fmt(s.stillOpenNow),"all dates"]]));
+  var kind={PATRON:"Patron equipment",STAFF:"Staff uniforms"},rows=[],i;
+  for(i=0;i<s.byKind.length;i++){var k=s.byKind[i];rows.push({cells:[kind[k.kind]||k.kind,fmt(k.loans),fmt(k.qtyOut),fmt(k.qtyReturned)]});}
+  p.appendChild(table([{label:"Type"},{label:"Checkouts",num:true},{label:"Qty out",num:true},{label:"Qty returned",num:true}],rows));
+  var ir=[];for(i=0;i<s.items.length;i++){var it=s.items[i];ir.push({cells:[it.name,kind[it.kind]||it.kind,fmt(it.loans),fmt(it.qtyOut),fmt(it.qtyReturned)]});}
+  p.appendChild(table([{label:"Item"},{label:"Type"},{label:"Checkouts",num:true},{label:"Qty out",num:true},{label:"Qty returned",num:true}],ir));
+  addNote(p,dataFromNote(r,s.dataFrom));
+  return p;
+}
+function memberSection(r,s){
+  var p=panel("Member Tracking","Members whose incoming or outbound date falls in the period (archived members included). Counts only.");
+  if(sectionError(p,s))return p;
+  p.appendChild(kpis([["Incoming",fmt(s.incoming.total),"by incoming date"],["Outbound",fmt(s.outbound.total),"by outbound date"],["Records on file",fmt(s.records),"all dates"]]));
+  function block(title,t){
+    var rows=[],i;
+    for(i=0;i<t.byType.length;i++)rows.push({cells:["Type: "+t.byType[i].name,fmt(t.byType[i].count)]});
+    for(i=0;i<t.byArea.length;i++)rows.push({cells:["Work area: "+t.byArea[i].name,fmt(t.byArea[i].count)]});
+    p.appendChild(el("div",title+" ("+fmt(t.total)+")","h3"));
+    if(!rows.length)p.appendChild(el("div","None in this period.","empty"));else p.appendChild(table([{label:"Group"},{label:"Members",num:true}],rows));
+  }
+  block("Incoming",s.incoming);block("Outbound",s.outbound);
+  return p;
+}
+
+/* ---------- page ---------- */
+function render(r){
+  lastReport=r;
+  var out=$("out");clear(out);
+  var head=panel("Report period");
+  var rt=r.range;
+  head.appendChild(el("div",usDate(rt.startDate)+" to "+usDate(rt.endDate)+"  ("+fmt(rt.spanDays)+" days)","range"));
+  if(rt.clamped)addNote(head,"The end date was set to today ("+usDate(rt.endDate)+"). Nothing is recorded in the future.");
+  if(r.archive&&r.archive.present&&!r.archive.ok){
+    var w=el("div","The Analytics Archive sheet's header row was changed, so older days may be missing from the visitor and headcount numbers. Put the header row back as it was, then run the report again.","warn");head.appendChild(w);
+  }
+  addNote(head,"Visitor and headcount numbers for older days come from the Analytics Archive (daily counts kept when detail rows are cleaned up). Names are never kept there.");
+  out.appendChild(head);
+  var S=r.sections;
+  out.appendChild(visitSection(r,S.gym,"Gym visitors by branch","From Visitor Sign-In on the Visitor Tracking page."));
+  out.appendChild(visitSection(r,S.dfac,"DFAC visitors by branch","From the DFAC Visitor Sign-In kiosk (branch taps only).",
+    "Civilian (unspecified) is older taps made before the current Civilian choices (Federal and Contractor), including past taps of the old civilian Other choice and plain Civilian."));
+  out.appendChild(headcountSection(r,S.headcount));
+  out.appendChild(suppliesSection(r,S.supplies));
+  out.appendChild(checkoutSection(r,S.checkouts));
+  out.appendChild(memberSection(r,S.members));
+  var foot=el("p","Report built "+new Date().toLocaleString()+" from the live Google Sheet.","note");out.appendChild(foot);
+}
+
+function run(params,label){
+  if(busy)return;
+  busy=true;setStatus("Building report…");
+  var body={action:"getReportSecure",token:token};
+  var k;for(k in params)if(Object.prototype.hasOwnProperty.call(params,k))body[k]=params[k];
+  fetch(API_URL,{method:"POST",body:JSON.stringify(body)}).then(function(res){
+    if(!res.ok)throw new Error("HTTP "+res.status);
+    return res.json();
+  }).then(function(data){
+    busy=false;
+    if(!data||data.success!==true){setStatus((data&&data.message)||"The report could not be built.","error");return;
+    }
+    render(data);setStatus("Report ready"+(label?": "+label:"")+".","good");
+  }).catch(function(e){
+    busy=false;
+    setStatus("Could not reach the server ("+e.message+"). Reports need an internet connection; check the Wi-Fi or try a personal hotspot.","error");
+  });
+}
+function pickPreset(m){
+  var b=document.querySelectorAll("#presets .pre"),i;
+  for(i=0;i<b.length;i++)b[i].className="pre"+(b[i].getAttribute("data-m")===String(m)?" on":"");
+  run({months:m},"last "+m+(m===1?" month":" months"));
+}
+function pickCustom(){
+  var a=$("d1").value.replace(/^\s+|\s+$/g,""),b=$("d2").value.replace(/^\s+|\s+$/g,"");
+  var re=/^\d{4}-\d{2}-\d{2}$/;
+  if(!re.test(a)||!re.test(b)){setStatus("Enter both dates as YYYY-MM-DD.","error");return;}
+  var i,pr=document.querySelectorAll("#presets .pre");for(i=0;i<pr.length;i++)pr[i].className="pre";
+  run({startDate:a,endDate:b},"custom dates");
+}
+
+/* ---------- CSV ---------- */
+function csvCell(v){
+  if(typeof v==="string"&&/^[=+\-@\t\r]/.test(v))v="'"+v;      // never let text be read as a spreadsheet formula
+  v=String(v===null||v===undefined?"":v);
+  return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
+}
+function buildCsv(r){
+  var rows=[],S=r.sections,i,j;
+  function add(a){rows.push(a);}
+  add(["EFC Report"]);add(["Period",r.range.startDate,r.range.endDate]);add([]);
+  function visits(title,s){
+    add([title]);if(s.error){add(["Error",s.error]);add([]);return;}
+    add(["Branch","Visits","Percent"]);
+    for(i=0;i<s.branches.length;i++)add([s.branches[i].branch,s.branches[i].count,s.branches[i].percent]);
+    add(["Total",s.total,100]);add(["Month","Visits"]);
+    for(i=0;i<s.months.length;i++)add([s.months[i].month,s.months[i].count]);add([]);
+  }
+  visits("Gym visitors by branch",S.gym);visits("DFAC visitors by branch",S.dfac);
+  add(["Gym headcount"]);
+  if(S.headcount.error)add(["Error",S.headcount.error]);else{
+    if(S.headcount.peak)add(["Highest headcount",S.headcount.peak.count,S.headcount.peak.date,S.headcount.peak.time]);
+    add(["Hour","Average people","Days measured"]);
+    for(i=0;i<S.headcount.hours.length;i++)add([S.headcount.hours[i].hour,S.headcount.hours[i].average,S.headcount.hours[i].days]);
+  }
+  add([]);add(["Supplies used"]);
+  if(S.supplies.error)add(["Error",S.supplies.error]);else{
+    add(["Item","Category","Unit","Used","Added","Net","Loaned out","Returned","In stock now"]);
+    for(i=0;i<S.supplies.items.length;i++){var it=S.supplies.items[i];add([it.name,it.category,it.unit,it.used,it.added,it.net,it.loanedOut,it.returned,it.currentQuantity===null?"removed":it.currentQuantity]);}
+  }
+  add([]);add(["Equipment and uniform checkouts"]);
+  if(S.checkouts.error)add(["Error",S.checkouts.error]);else{
+    add(["Item","Type","Checkouts","Qty out","Qty returned"]);
+    for(i=0;i<S.checkouts.items.length;i++){var c=S.checkouts.items[i];add([c.name,c.kind,c.loans,c.qtyOut,c.qtyReturned]);}
+  }
+  add([]);add(["Member Tracking"]);
+  if(S.members.error)add(["Error",S.members.error]);else{
+    var parts=[["Incoming",S.members.incoming],["Outbound",S.members.outbound]];
+    for(j=0;j<parts.length;j++){add([parts[j][0],parts[j][1].total]);
+      for(i=0;i<parts[j][1].byType.length;i++)add(["  Type: "+parts[j][1].byType[i].name,parts[j][1].byType[i].count]);
+      for(i=0;i<parts[j][1].byArea.length;i++)add(["  Work area: "+parts[j][1].byArea[i].name,parts[j][1].byArea[i].count]);}
+  }
+  var lines=[];for(i=0;i<rows.length;i++){var cells=[];for(j=0;j<rows[i].length;j++)cells.push(csvCell(rows[i][j]));lines.push(cells.join(","));}
+  return lines.join("\r\n")+"\r\n";
+}
+function downloadCsv(){
+  if(!lastReport){setStatus("Run a report first.","error");return;}
+  var text=buildCsv(lastReport),name="efc-report-"+lastReport.range.startDate+"-to-"+lastReport.range.endDate+".csv";
+  var a=document.createElement("a");
+  if(window.Blob&&window.URL&&window.URL.createObjectURL&&("download" in a)){
+    var url=URL.createObjectURL(new Blob([text],{type:"text/csv"}));
+    a.href=url;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);
+    setTimeout(function(){URL.revokeObjectURL(url);},4000);
+    setStatus("CSV downloaded.","good");
+  }else{
+    $("csvText").value=text;$("csvPanel").hidden=false;$("csvText").focus();$("csvText").select();
+    setStatus("Copy the text below into a spreadsheet.","good");
+  }
+}
+
+/* ---------- start: same sign-in gate as Inventory. The server still checks the token and the EFC role on every report. ---------- */
+function start(){
+  var gate=$("efcGate"),msg=$("efcGateMessage");
+  EFCStaffSession.validate(API_URL).then(function(s){
+    var roles=(s.staff&&s.staff.roles)||[],ok=false,i;
+    for(i=0;i<roles.length;i++)if(roles[i]==="EFC"||roles[i]==="ADMIN")ok=true;
+    if(!s.staff||s.staff.forceReset||!ok)throw new Error("EFC or administrator access required.");
+    if(s.offline)throw new Error("Reports need an internet connection. Connect and reload.");
+    token=s.token;
+    document.body.className="";if(gate&&gate.parentNode)gate.parentNode.removeChild(gate);
+    var pb=document.querySelectorAll("#presets .pre"),j;
+    for(j=0;j<pb.length;j++)pb[j].onclick=(function(b){return function(){pickPreset(Number(b.getAttribute("data-m")));};})(pb[j]);
+    $("goCustom").onclick=pickCustom;
+    $("btnPrint").onclick=function(){window.print();};
+    $("btnCsv").onclick=downloadCsv;
+    pickPreset(3);
+  }).catch(function(e){if(msg)msg.textContent="Access denied or unavailable: "+e.message;});
+}
+start();
+</script>
+</body>
+</html>
