@@ -94,16 +94,18 @@ function showSync(text,cls){
   var el=$('syncLabel');
   if(!text){
     if(syncing)text='Syncing…';
-    else if(pending.length)text=pending.length+' tap'+(pending.length===1?'':'s')+' saved on this iPad, waiting for internet';
+    else if(pending.some(function(ev){return !!ev.serverError;})){
+      text='Sync problem: '+pending.length+' tap(s) saved, not yet confirmed. Staff: check backend.';cls='error';
+    }else if(pending.length)text=pending.length+' tap'+(pending.length===1?'':'s')+' saved on this iPad, waiting for internet';
     else text='All taps synced';
-    cls=pending.length?'warn':'';
+    if(!cls)cls=pending.length?'warn':'';
   }
   el.textContent=text;el.className='sync'+(cls?' '+cls:'');
 }
 function setButtons(disabled){for(var i=0;i<buttons.length;i++)buttons[i].disabled=disabled;}
 function thanks(branch){
   var left=Math.round(COOLDOWN_MS/1000);
-  $('thanksBranch').textContent=branch+' visit recorded.';
+  $('thanksBranch').textContent=branch+' selection received. Sync status is shown below.';
   $('thanksNext').textContent='Ready for the next guest in '+left+'…';
   $('thanks').hidden=false;
   var t=setInterval(function(){left--;if(left>0)$('thanksNext').textContent='Ready for the next guest in '+left+'…';},1000);
@@ -113,8 +115,8 @@ function tap(branch){
   var now=Date.now();
   // Duplicate-tap guard: one tap per thank-you screen, and ignore a burst of touches.
   if(locked||now-lastTapAt<COOLDOWN_MS)return;
+  if(pending.length>=MAX_PENDING){showSync('Queue full: selection not saved. Please alert staff.','error');return;}
   locked=true;lastTapAt=now;setButtons(true);
-  if(pending.length>=MAX_PENDING)pending.shift();
   pending.push({eventId:newId(),branch:branch,tapMs:now});
   save();thanks(branch);
   setTimeout(sync,50);
@@ -129,15 +131,22 @@ function drop(id){var out=[];for(var i=0;i<pending.length;i++)if(pending[i].even
 function sync(){
   if(syncing||!pending.length){showSync();return;}
   if(navigator.onLine===false){showSync();return;}
+  var ev=null,now=Date.now();
+  for(var i=0;i<pending.length;i++){
+    if(!pending[i].retryAfter||pending[i].retryAfter<=now){ev=pending[i];break;}
+  }
+  if(!ev){showSync();return;}
   syncing=true;showSync();
-  var ev=pending[0];
   send(ev).then(function(data){
     syncing=false;
     if(data&&data.success){drop(ev.eventId);if(pending.length)setTimeout(sync,150);else showSync();return;}
     var msg=String(data&&data.message||'Save failed');
-    // A tap the server will never accept (too old / malformed) is removed so it cannot block the queue.
-    if(/too long|Invalid submission|Choose a branch/.test(msg)){drop(ev.eventId);if(pending.length)setTimeout(sync,150);return;}
-    showSync('Sync problem: '+msg+' ('+pending.length+' waiting)','error');
+    // Preserve rejected visits for staff review and retry; do not block other queued visits.
+    for(var i=0;i<pending.length;i++)if(pending[i].eventId===ev.eventId){
+      pending[i].serverError=msg;pending[i].retryAfter=Date.now()+30000;break;
+    }
+    save();showSync('Sync problem: '+msg+' ('+pending.length+' waiting)','error');
+    setTimeout(sync,150);
   },function(){syncing=false;showSync();});
 }
 function addBranchButton(parent,label,value,cls){
