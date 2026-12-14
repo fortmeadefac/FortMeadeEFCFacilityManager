@@ -10,6 +10,10 @@
                              reads the saved-receipt index from checkoutList.
      renderGroup           – adds "View DAF 1297" to open patron cards.
      renderReturnedCheckout– adds "View DAF 1297" to returned patron items.
+     renderGroupItem       – adds an EMPTY "Received by initials" box (typed by hand,
+                             never pre-filled) beside Return on open
+                             patron items that have a 1297; postCheckout sends them
+                             with checkoutReturn. They print in the form's last column.
    Backend: Checkout.js (tab "DAF 1297"), action checkoutDaf1297Get.
 ========================================================= */
 (function () {
@@ -17,6 +21,7 @@
     if (typeof submitCheckout !== "function" || typeof postCheckout !== "function") return;
 
     var MAX_LINES = 11;
+    var INITIALS_HEAD = "RETURN RECEIVED BY (INITIALS)";
     var ACK_TEXT = "I acknowledge receipt of and responsibility IAW DAFI 23-111 for the items described below and will return them by the return date indicated.";
     var SIG_W = 400, SIG_H = 100;          // stored signature size (small PNG)
     var SIG_MAX_CHARS = 45000;              // stays under the 50,000-char cell limit
@@ -25,6 +30,7 @@
     var origSubmit = submitCheckout;
     var origPost = postCheckout;
     var origRenderGroup = typeof renderGroup === "function" ? renderGroup : null;
+    var origRenderItem = typeof renderGroupItem === "function" ? renderGroupItem : null;
     var origRenderReturned = typeof renderReturnedCheckout === "function" ? renderReturnedCheckout : null;
 
     var receiptIndex = {};   // batchId -> {id, dateOfIssue, ...}
@@ -195,12 +201,12 @@
 
         var items = el("table", "f1297-items");
         var cg2 = el("colgroup");
-        var w2 = ["22%", "66%", "6%", "6%"];
+        var w2 = ["20%", "55%", "6%", "6%", "13%"];
         for (i = 0; i < w2.length; i++) { var c2 = el("col"); c2.style.width = w2[i]; cg2.appendChild(c2); }
         items.appendChild(cg2);
         var thead = el("thead");
         var hr = el("tr");
-        var heads = ["STOCK NUMBER", "DESCRIPTION OF ITEM", "U/I", "QNTY"];
+        var heads = ["STOCK NUMBER", "DESCRIPTION OF ITEM", "U/I", "QNTY", INITIALS_HEAD];
         for (i = 0; i < heads.length; i++) hr.appendChild(el("th", "", heads[i]));
         thead.appendChild(hr);
         items.appendChild(thead);
@@ -216,7 +222,9 @@
             var tdU = el("td", "c" + (rowInputs ? " staff-fill" : ""));
             if (rowInputs) tdU.appendChild(rowInputs.ui); else tdU.textContent = line ? (line.ui || "") : "";
             var tdQ = el("td", "c", line ? String(line.qty == null ? "" : line.qty) : "");
-            tr.appendChild(tdS); tr.appendChild(tdD); tr.appendChild(tdU); tr.appendChild(tdQ);
+            // Receiver's initials on return: blank until the item comes back (or for a hand-initialed paper copy).
+            var tdI = el("td", "c ini", line && line.returnInitials ? String(line.returnInitials) : "");
+            tr.appendChild(tdS); tr.appendChild(tdD); tr.appendChild(tdU); tr.appendChild(tdQ); tr.appendChild(tdI);
             body.appendChild(tr);
         }
         items.appendChild(body);
@@ -311,7 +319,7 @@
         guide.appendChild(el("span", "d97-key patron"));
         guide.appendChild(document.createTextNode("Patron"));
         guide.appendChild(el("span", "d97-key staff"));
-        guide.appendChild(document.createTextNode("Staff (stock number and U/I fill from Inventory and can be changed; Orgn Acct No., dates, Issued By)"));
+        guide.appendChild(document.createTextNode("Staff (stock number and U/I fill from Inventory and can be changed; Orgn Acct No., dates, Issued By). The last column is initialed by whoever receives the items back."));
         overlay.appendChild(guide);
         var page = el("div", "d97-page");
         page.appendChild(buildForm({ items: lines }, inputs));
@@ -536,6 +544,44 @@
         return b;
     }
 
+    /* ---------------- receiver initials on return ---------------- */
+    function initialsBox(checkoutId) {
+        var wrapBox = el("span", "d97-ini-wrap");
+        var lab = el("label", "d97-ini-label", "Received by initials");
+        var id = "d97Ini-" + checkoutId;
+        lab.setAttribute("for", id);
+        var inp = el("input", "d97-ini-input");
+        inp.type = "text";
+        inp.id = id;
+        inp.value = "";                       // always starts empty: the receiver types their own initials
+        inp.setAttribute("placeholder", "Initials");
+        inp.setAttribute("maxlength", "4");
+        inp.setAttribute("autocomplete", "off");
+        inp.setAttribute("autocapitalize", "characters");
+        inp.setAttribute("aria-label", "Initials of the staff member receiving this item back");
+        inp.setAttribute("data-d97-initials-for", checkoutId);
+        wrapBox.appendChild(lab);
+        wrapBox.appendChild(inp);
+        return wrapBox;
+    }
+    // Reads the initials boxes for a checkoutReturn payload. Returns {map, any} or {error}.
+    function collectReturnInitials(payload) {
+        var ids = payload.checkoutIds || (payload.checkoutId ? [payload.checkoutId] : []);
+        var boxes = document.querySelectorAll("input[data-d97-initials-for]");
+        var map = {}, any = false, i, j;
+        for (i = 0; i < ids.length; i++) {
+            for (j = 0; j < boxes.length; j++) {
+                if (boxes[j].getAttribute("data-d97-initials-for") !== String(ids[i])) continue;
+                var raw = trim(boxes[j].value).replace(/[\s.]/g, "");
+                if (!raw) return { error: "Type your initials in the 'Received by initials' box for each item you are receiving back. They print on the DAF 1297." };
+                if (!/^[A-Za-z]{1,4}$/.test(raw)) return { error: "Initials must be 1 to 4 letters." };
+                map[String(ids[i])] = raw.toUpperCase();
+                any = true;
+            }
+        }
+        return { map: map, any: any };
+    }
+
     /* ---------------- wrappers around checkout.html ---------------- */
     window.submitCheckout = function () {
         if (typeof checkoutMode === "undefined" || checkoutMode !== "PATRON") return origSubmit.apply(this, arguments);
@@ -550,6 +596,13 @@
     };
 
     window.postCheckout = function (payload) {
+        if (payload && payload.action === "checkoutReturn") {
+            var ini = collectReturnInitials(payload);
+            if (ini.error) return Promise.resolve({ success: false, message: ini.error });
+            if (ini.any) {
+                payload.initialsById = ini.map;
+            }
+        }
         var attach = !!(pending && payload && payload.action === "checkoutCreate" && payload.kind === "PATRON");
         if (attach) payload.daf1297 = pending;
         var p = origPost(payload);
@@ -610,6 +663,19 @@
                 card.insertBefore(viewButton(batches[i].batchId, label), last);
             }
             return card;
+        };
+    }
+    if (origRenderItem) {
+        window.renderGroupItem = function (row) {
+            var line = origRenderItem.apply(this, arguments);
+            if (!line || !row || row.kind !== "PATRON" || !row.batchId || !receiptIndex[row.batchId]) return line;
+            var controls = line.getElementsByClassName("checkout-return")[0];
+            if (!controls) return line;   // nothing left to return on this line
+            var btn = controls.getElementsByClassName("return-button")[0];
+            controls.className += " d97-has-ini";
+            var box = initialsBox(String(row.id));
+            if (btn) controls.insertBefore(box, btn); else controls.appendChild(box);
+            return line;
         };
     }
     if (origRenderReturned) {

@@ -123,6 +123,8 @@ body.daf1297-open { overflow: hidden; }
 }
 .f1297-items td { height: 30px; font-size: 14px; vertical-align: middle; padding: 1px 4px; }
 .f1297-items td.c { text-align: center; }
+.f1297-items td.ini { font-weight: bold; font-size: 15px; letter-spacing: 1px; }
+.f1297-items th { line-height: 1.15; }
 .f1297-items input.fld { margin: 0; border-bottom: 0; min-height: 28px; padding: 3px 2px; }
 .f1297-items input.fld.c { text-align: center; }
 .f1297-foot { display: flex; align-items: flex-start; justify-content: space-between; padding-top: 3px; font-size: 10px; line-height: 1.25; }
@@ -159,6 +161,16 @@ body.daf1297-open { overflow: hidden; }
 
 .d97-view-btn { background: #fff; }
 
+/* Receiver initials box next to Return on an open patron item */
+.checkout-return.d97-has-ini { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-items: flex-end; align-items: flex-end; }
+.checkout-return.d97-has-ini .return-button { margin-top: 0; }
+.checkout-return .d97-ini-wrap { display: inline-block; margin-left: 8px; vertical-align: bottom; }
+.checkout-return .d97-ini-label { display: block; font-size: 12px; color: #555; margin-bottom: 2px; }
+.checkout-return input.d97-ini-input::-webkit-input-placeholder { text-transform: none; letter-spacing: 0; font-weight: normal; font-size: 14px; }
+.checkout-return input.d97-ini-input::-moz-placeholder { text-transform: none; letter-spacing: 0; font-weight: normal; font-size: 14px; }
+.checkout-return input.d97-ini-input::placeholder { text-transform: none; letter-spacing: 0; font-weight: normal; font-size: 14px; }
+.checkout-return input.d97-ini-input { width: 76px; text-align: center; text-transform: uppercase; letter-spacing: 1px; font-weight: bold; padding: 8px 6px; min-height: 44px; box-sizing: border-box; }
+
 /* ---------- Print: the saved form only, one landscape letter page ---------- */
 @page { size: letter landscape; margin: 0.4in; }
 @media print {
@@ -179,6 +191,7 @@ body.daf1297-open { overflow: hidden; }
     .f1297 .val { font-size: 10.5pt; }
     .f1297-items th { font-size: 7.5pt; height: 0.24in; }
     .f1297-items td { height: 0.48in; font-size: 10.5pt; }
+    .f1297-items td.ini { font-size: 11pt; }
     .f1297-foot { font-size: 7.5pt; }
     .f1297-foot b { font-size: 8.5pt; }
     .f1297-foot .m { font-size: 6.5pt; }
