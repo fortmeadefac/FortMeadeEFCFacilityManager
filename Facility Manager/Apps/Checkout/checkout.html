@@ -221,10 +221,10 @@ body.efc-locked>:not(#efcGate){display:none!important}
 <p class="checkout-message" id="checkoutMessage" role="status"></p>
 <p class="checkout-meta" id="checkoutDay"></p>
 </div>
-<h2 class="checkout-heading">Open checkouts</h2>
+<h2 class="checkout-heading" id="checkoutOpenHeading">Open staff checkouts</h2>
 <p class="checkout-note">Return some or all of what is still out. Returning a uniform does not change inventory. Patron equipment is overdue if it is still out 24 hours after checkout. Equipment stock changes only after the server accepts the return.</p>
 <div id="checkoutOpen"></div>
-<h2 class="checkout-heading">Recently returned</h2>
+<h2 class="checkout-heading" id="checkoutReturnedHeading">Recently returned staff uniforms</h2>
 <div id="checkoutReturned"></div>
 </div>
 
@@ -388,6 +388,7 @@ function setCheckoutMode(mode, button) {
     for (i = 0; i < modes.length; i++) modes[i].classList.remove("active");
     if (button) button.classList.add("active");
     resetItemRows();
+    renderCheckoutLists();
 }
 function clearChildren(node) {
     if (!node) return;
@@ -818,28 +819,58 @@ function renderReturnedCheckout(row) {
     card.appendChild(when);
     return card;
 }
+function modeGroups(kind) {
+    var list = [];
+    var i;
+    for (i = 0; i < checkoutGroups.length; i++) {
+        if (checkoutGroups[i].kind === kind) list.push(checkoutGroups[i]);
+    }
+    return list;
+}
+function modeReturnedRows(kind) {
+    var list = [];
+    var i;
+    for (i = 0; i < checkoutReturnedRows.length; i++) {
+        if (checkoutReturnedRows[i].kind === kind) list.push(checkoutReturnedRows[i]);
+    }
+    return list;
+}
+function updateModeTabs() {
+    var staffCount = modeGroups("STAFF").length;
+    var patronCount = modeGroups("PATRON").length;
+    var staffTab = document.getElementById("checkoutModeStaff");
+    var patronTab = document.getElementById("checkoutModePatron");
+    if (staffTab) staffTab.textContent = "Staff uniform" + (staffCount ? " (" + staffCount + " out)" : "");
+    if (patronTab) patronTab.textContent = "Patron equipment" + (patronCount ? " (" + patronCount + " out)" : "");
+}
 function renderCheckoutLists() {
     var openBox = document.getElementById("checkoutOpen");
     var returnedBox = document.getElementById("checkoutReturned");
     var day = document.getElementById("checkoutDay");
+    var staffMode = checkoutMode === "STAFF";
+    var openGroups = modeGroups(checkoutMode);
+    var returnedRows = modeReturnedRows(checkoutMode);
     day.textContent = checkoutDayKey ? "Server day " + checkoutDayKey + " (Eastern)." : "";
+    document.getElementById("checkoutOpenHeading").textContent = staffMode ? "Open staff checkouts" : "Open patron checkouts";
+    document.getElementById("checkoutReturnedHeading").textContent = staffMode ? "Recently returned staff uniforms" : "Recently returned patron equipment";
+    updateModeTabs();
     clearChildren(openBox);
     clearChildren(returnedBox);
-    if (!checkoutGroups.length) {
+    if (!openGroups.length) {
         var emptyOpen = document.createElement("div");
         emptyOpen.className = "checkout-empty";
-        emptyOpen.textContent = "No open checkouts.";
+        emptyOpen.textContent = staffMode ? "No open staff checkouts." : "No open patron checkouts.";
         openBox.appendChild(emptyOpen);
     }
     var i;
-    for (i = 0; i < checkoutGroups.length; i++) openBox.appendChild(renderGroup(checkoutGroups[i]));
-    if (!checkoutReturnedRows.length) {
+    for (i = 0; i < openGroups.length; i++) openBox.appendChild(renderGroup(openGroups[i]));
+    if (!returnedRows.length) {
         var emptyReturned = document.createElement("div");
         emptyReturned.className = "checkout-empty";
-        emptyReturned.textContent = "No recent returns.";
+        emptyReturned.textContent = staffMode ? "No recent staff returns." : "No recent patron returns.";
         returnedBox.appendChild(emptyReturned);
     }
-    for (i = 0; i < checkoutReturnedRows.length; i++) returnedBox.appendChild(renderReturnedCheckout(checkoutReturnedRows[i]));
+    for (i = 0; i < returnedRows.length; i++) returnedBox.appendChild(renderReturnedCheckout(returnedRows[i]));
 }
 function postCheckout(payload) {
     if (!checkoutAuthorized) return Promise.reject(new Error("EFC staff sign-in required."));
