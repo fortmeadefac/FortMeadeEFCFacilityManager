@@ -254,7 +254,7 @@
                 description: it ? it.name : "Item",
                 ui: unitToUi(it ? it.unit : "Each"),
                 qty: items[i].qty,
-                stockNumber: ""
+                stockNumber: it && it.stockNumber ? String(it.stockNumber) : ""
             });
         }
         return out;
@@ -287,7 +287,7 @@
         inputs.lines = [];
         for (i = 0; i < lines.length; i++) {
             inputs.lines.push({
-                stockNumber: input("text", "d97-stock", "", { maxlength: "24", "aria-label": "Stock number, line " + (i + 1) }),
+                stockNumber: input("text", "d97-stock", lines[i].stockNumber, { maxlength: "24", "aria-label": "Stock number, line " + (i + 1) }),
                 ui: input("text", "c d97-ui", lines[i].ui, { maxlength: "4", "aria-label": "U/I, line " + (i + 1) })
             });
         }
@@ -311,7 +311,7 @@
         guide.appendChild(el("span", "d97-key patron"));
         guide.appendChild(document.createTextNode("Patron"));
         guide.appendChild(el("span", "d97-key staff"));
-        guide.appendChild(document.createTextNode("Staff (stock number, U/I, Orgn Acct No., dates, Issued By)"));
+        guide.appendChild(document.createTextNode("Staff (stock number and U/I fill from Inventory and can be changed; Orgn Acct No., dates, Issued By)"));
         overlay.appendChild(guide);
         var page = el("div", "d97-page");
         page.appendChild(buildForm({ items: lines }, inputs));
