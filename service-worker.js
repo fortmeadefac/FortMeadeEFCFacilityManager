@@ -33,6 +33,8 @@ const CORE_FILES = [
 
   // Checkout (separate page; home tile links here)
   "./Facility%20Manager/Apps/Checkout/checkout.html",
+  "./Facility%20Manager/Apps/Checkout/daf1297.js",
+  "./Facility%20Manager/Apps/Checkout/daf1297.css",
 
   // Leave Tracker
   "./Facility%20Manager/Apps/Leave%20Tracker/Leave.html",
