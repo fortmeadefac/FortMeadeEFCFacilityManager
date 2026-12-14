@@ -100,6 +100,15 @@ button:disabled { opacity: .45; cursor: default; }
 .io-match { background: #f7f9fb; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 10px; margin-top: 10px; font-size: 14px; }
 .io-subhead { font-size: 15px; margin: 18px 0 8px; color: #475569; }
 .io-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+/* Work area filter + sort (GB-31) */
+.io-view { background: #fff; border-radius: 15px; padding: 12px 14px 6px; box-shadow: 0 2px 8px rgba(0,0,0,.08); margin: 0 0 12px; }
+.io-view-row { margin: 0 0 8px; }
+.io-view-label { display: block; font-size: 12px; font-weight: bold; color: #475569; text-transform: uppercase; letter-spacing: .03em; margin: 0 0 6px; }
+.io-area-btn { border: 2px solid transparent; padding: 9px 13px; border-radius: 20px; font-size: 14px; font-weight: bold; cursor: pointer; margin: 0 6px 6px 0; background: #e2e8f0; color: #172033; min-height: 40px; }
+.io-area-btn.active { border-color: #333; box-shadow: 0 2px 5px rgba(0,0,0,.25); background: #0b1f33; color: #fff; }
+.io-sort-select { padding: 10px 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 16px; font-family: inherit; background: #fff; color: #172033; max-width: 100%; }
+.io-area-head { font-size: 16px; margin: 16px 0 8px; padding: 6px 10px; border-radius: 8px; background: #e2e8f0; color: #0b1f33; }
+.io-area-head:first-child { margin-top: 4px; }
 @media (max-width: 700px) {
     .io-summary { grid-template-columns: 1fr 1fr; }
     .form-grid { grid-template-columns: 1fr; }
@@ -216,6 +225,23 @@ body.efc-locked>:not(#efcGate){display:none!important}
 <button type="button" class="tab tab-on" id="tabONSTATION" onclick="setTab('ONSTATION')">On Station</button>
 <button type="button" class="tab" id="tabDEPARTED" onclick="setTab('DEPARTED')">Departed</button>
 </div>
+<div class="io-view" id="ioViewControls">
+<div class="io-view-row"><span class="io-view-label" id="ioAreaLabel">Work area</span>
+<div role="group" aria-labelledby="ioAreaLabel">
+<button type="button" class="io-area-btn" id="areaALL" onclick="setAreaFilter('ALL')">All</button>
+<button type="button" class="io-area-btn" id="areaFAC" onclick="setAreaFilter('FAC')">FAC</button>
+<button type="button" class="io-area-btn" id="areaEFC" onclick="setAreaFilter('EFC')">EFC (AM + PM)</button>
+<button type="button" class="io-area-btn" id="areaEFCAM" onclick="setAreaFilter('EFC AM')">EFC AM</button>
+<button type="button" class="io-area-btn" id="areaEFCPM" onclick="setAreaFilter('EFC PM')">EFC PM</button>
+<button type="button" class="io-area-btn" id="areaNONE" onclick="setAreaFilter('NONE')" style="display:none">No area</button>
+</div></div>
+<div class="io-view-row"><label class="io-view-label" for="ioSort">Sort by</label>
+<select class="io-sort-select" id="ioSort" onchange="setSort(this.value)">
+<option value="default">Default order</option>
+<option value="area">Work area, then name</option>
+<option value="name">Name</option>
+</select></div>
+</div>
 <input type="search" class="io-search" id="ioSearch" placeholder="Search name, rank, area, or unit" oninput="renderList()">
 <p class="io-message" id="ioMessage" role="status"></p>
 <div id="ioList"></div>
@@ -292,6 +318,109 @@ function live() {
     return out;
 }
 function byName(a, b) { return a.name < b.name ? -1 : (a.name > b.name ? 1 : 0); }
+
+/* ---------- work area filter and sort (GB-31) ----------
+   Filter: ALL, FAC, EFC (EFC AM + EFC PM), EFC AM, EFC PM, NONE (no work area).
+   Sort: default = the tab's existing order; area = FAC, EFC AM, EFC PM, no area,
+   then name (grouped under headers); name = by name.
+   The choice is remembered on this device in localStorage. */
+var AREA_FILTERS = ["ALL", "FAC", "EFC", "EFC AM", "EFC PM", "NONE"];
+var AREA_FILTER_IDS = { "ALL": "areaALL", "FAC": "areaFAC", "EFC": "areaEFC", "EFC AM": "areaEFCAM", "EFC PM": "areaEFCPM", "NONE": "areaNONE" };
+var AREA_FILTER_NAMES = { "ALL": "All", "FAC": "FAC", "EFC": "EFC (AM + PM)", "EFC AM": "EFC AM", "EFC PM": "EFC PM", "NONE": "No area" };
+var SORT_CHOICES = ["default", "area", "name"];
+var VIEW_KEY = "efc-inout-view-v1";
+var ioAreaFilter = "ALL";
+var ioSort = "default";
+function loadViewPrefs() {
+    try {
+        var saved = JSON.parse(localStorage.getItem(VIEW_KEY) || "null");
+        if (!saved) return;
+        if (AREA_FILTERS.indexOf(saved.area) !== -1) ioAreaFilter = saved.area;
+        if (SORT_CHOICES.indexOf(saved.sort) !== -1) ioSort = saved.sort;
+    } catch (ignore) {}
+}
+function saveViewPrefs() {
+    try { localStorage.setItem(VIEW_KEY, JSON.stringify({ area: ioAreaFilter, sort: ioSort })); } catch (ignore) {}
+}
+function setAreaFilter(f) {
+    if (AREA_FILTERS.indexOf(f) === -1) f = "ALL";
+    ioAreaFilter = f;
+    saveViewPrefs();
+    renderList();
+}
+function setSort(v) {
+    ioSort = SORT_CHOICES.indexOf(v) !== -1 ? v : "default";
+    saveViewPrefs();
+    renderList();
+}
+/* Work area group of a row: "FAC", "EFC AM", "EFC PM", or "" (no area / unknown). */
+function areaGroup(r) {
+    var a = String((r && r.area) || "").replace(/^\s+|\s+$/g, "").toUpperCase();
+    if (a === "FAC") return "FAC";
+    if (a === "EFC AM") return "EFC AM";
+    if (a === "EFC PM") return "EFC PM";
+    if (a === "EFC") return "EFC";
+    return "";
+}
+function areaMatches(r, filter) {
+    var g = areaGroup(r);
+    if (filter === "ALL") return true;
+    if (filter === "EFC") return g === "EFC AM" || g === "EFC PM" || g === "EFC";
+    if (filter === "NONE") return g === "";
+    return g === filter;
+}
+function areaRank(r) {
+    var g = areaGroup(r);
+    if (g === "FAC") return 0;
+    if (g === "EFC") return 1;
+    if (g === "EFC AM") return 1;
+    if (g === "EFC PM") return 2;
+    return 3;
+}
+function areaGroupName(r) {
+    var g = areaGroup(r);
+    return g ? g : "No area";
+}
+function byAreaThenName(a, b) {
+    var d = areaRank(a) - areaRank(b);
+    return d ? d : byName(a, b);
+}
+/* Sort a copy so the tab's own order (used by the summary) is never changed. */
+function sortRows(rows) {
+    var out = rows.slice(0);
+    if (ioSort === "area") out.sort(byAreaThenName);
+    else if (ioSort === "name") out.sort(byName);
+    return out;
+}
+function matchesSearch(r, q) {
+    if (!q) return true;
+    var blob = (r.rank + " " + r.name + " " + (r.area || "") + " " + (r.unit || "") + " " + (r.sex || "") + " " + (r.memberType || "") + " " + (r.role || "")).toLowerCase();
+    return blob.indexOf(q) !== -1;
+}
+/* Rows on the current tab that match the search box, before the area filter. */
+function tabSearchRows() {
+    var q = String($("ioSearch").value || "").toLowerCase();
+    var rows = ioTab === "NEEDS" ? needsList() : listFor(ioTab), out = [], i;
+    for (i = 0; i < rows.length; i++) if (matchesSearch(rows[i], q)) out.push(rows[i]);
+    return out;
+}
+function renderAreaControls(base) {
+    var counts = { "ALL": base.length, "FAC": 0, "EFC": 0, "EFC AM": 0, "EFC PM": 0, "NONE": 0 }, i, f;
+    for (i = 0; i < base.length; i++) {
+        for (f = 1; f < AREA_FILTERS.length; f++) {
+            if (areaMatches(base[i], AREA_FILTERS[f])) counts[AREA_FILTERS[f]]++;
+        }
+    }
+    for (i = 0; i < AREA_FILTERS.length; i++) {
+        f = AREA_FILTERS[i];
+        var b = $(AREA_FILTER_IDS[f]);
+        b.textContent = AREA_FILTER_NAMES[f] + " " + counts[f];
+        b.className = "io-area-btn" + (ioAreaFilter === f ? " active" : "");
+        b.setAttribute("aria-pressed", ioAreaFilter === f ? "true" : "false");
+        if (f === "NONE") b.style.display = (counts.NONE || ioAreaFilter === "NONE") ? "" : "none";
+    }
+    $("ioSort").value = ioSort;
+}
 
 /* ---------- lists ---------- */
 function sortKey(r, tab) {
@@ -448,27 +577,54 @@ function renderStaffing(staff) {
 }
 
 /* ---------- member cards ---------- */
+function areaHeader(parent, r, rows) {
+    var n = 0, i, g = areaGroup(r);
+    for (i = 0; i < rows.length; i++) if (areaRank(rows[i]) === areaRank(r)) n++;
+    parent.appendChild(el("h3", "io-area-head", (g === "EFC" ? "EFC (AM + PM)" : areaGroupName(r)) + " (" + n + ")"));
+}
 function renderList() {
     var root = $("ioList");
     clear(root);
     var q = String($("ioSearch").value || "").toLowerCase();
-    var rows = ioTab === "NEEDS" ? needsList() : listFor(ioTab), shown = 0, i;
+    var base = tabSearchRows(), rows = [], shown = 0, i, lastGroup = null;
+    renderAreaControls(base);
+    for (i = 0; i < base.length; i++) if (areaMatches(base[i], ioAreaFilter)) rows.push(base[i]);
+    rows = sortRows(rows);
     for (i = 0; i < rows.length; i++) {
         var r = rows[i];
-        var blob = (r.rank + " " + r.name + " " + (r.area || "") + " " + (r.unit || "") + " " + (r.sex || "") + " " + (r.memberType || "") + " " + (r.role || "")).toLowerCase();
-        if (q && blob.indexOf(q) === -1) continue;
+        if (ioSort === "area" && areaRank(r) !== lastGroup) {
+            lastGroup = areaRank(r);
+            areaHeader(root, r, rows);
+        }
         root.appendChild(ioTab === "NEEDS" ? renderNeedsCard(r) : renderCard(r));
         shown++;
     }
     if (ioTab === "NEEDS" && ioMe.admin && ioArchivedRecords.length) {
-        root.appendChild(el("h3", "io-subhead", "Archived (" + ioArchivedRecords.length + ")"));
-        root.appendChild(el("p", "io-sub", "Restore a record to put it back on the lists. Records stay in Google Sheets either way."));
-        for (i = 0; i < ioArchivedRecords.length; i++) root.appendChild(renderArchivedRecord(ioArchivedRecords[i]));
-        shown++;
+        var archived = [];
+        for (i = 0; i < ioArchivedRecords.length; i++) {
+            if (areaMatches(ioArchivedRecords[i], ioAreaFilter)) archived.push(ioArchivedRecords[i]);
+        }
+        if (archived.length) {
+            archived = sortRows(archived);
+            root.appendChild(el("h3", "io-subhead", "Archived (" + archived.length + ")"));
+            root.appendChild(el("p", "io-sub", "Restore a record to put it back on the lists. Records stay in Google Sheets either way."));
+            lastGroup = null;
+            for (i = 0; i < archived.length; i++) {
+                if (ioSort === "area" && areaRank(archived[i]) !== lastGroup) {
+                    lastGroup = areaRank(archived[i]);
+                    areaHeader(root, archived[i], archived);
+                }
+                root.appendChild(renderArchivedRecord(archived[i]));
+            }
+            shown++;
+        }
     }
     if (!shown) {
         var msg = { NEEDS: "Everyone from the staff list has details.", INCOMING: "No one incoming.", INDOC: "No indoc dates coming up.", OUTBOUND: "No outbound dates set.", ONSTATION: "No one on station.", DEPARTED: "No departures yet." };
-        root.appendChild(el("div", "io-empty", q ? "No members match your search." : msg[ioTab]));
+        var text;
+        if (ioAreaFilter !== "ALL" && base.length) text = "No " + AREA_FILTER_NAMES[ioAreaFilter] + " members on this list" + (q ? " match your search." : ".");
+        else text = q ? "No members match your search." : msg[ioTab];
+        root.appendChild(el("div", "io-empty", text));
     }
 }
 function dateItem(parent, label, value, rel) {
@@ -914,6 +1070,7 @@ function start() {
 }
 
 ioToday = easternToday();
+loadViewPrefs();
 $("date").textContent = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
 renderAll();
 start();

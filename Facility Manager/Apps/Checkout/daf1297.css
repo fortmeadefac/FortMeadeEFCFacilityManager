@@ -1,0 +1,187 @@
+/* DAF 1297 (Temporary Issue Receipt) for patron equipment checkout.
+   Kept in its own file so it merges cleanly with other checkout.html work. */
+#daf1297Overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    z-index: 5000;
+    background: #dfe3e8;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    display: none;
+}
+#daf1297Overlay.open { display: block; }
+body.daf1297-open { overflow: hidden; }
+.d97-toolbar {
+    position: -webkit-sticky;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #0b1f33;
+    color: #fff;
+    padding: 10px 14px;
+    font-family: Arial, sans-serif;
+}
+.d97-toolbar-row { display: flex; flex-wrap: wrap; align-items: center; }
+.d97-title { font-weight: bold; font-size: 16px; margin-right: auto; padding: 6px 10px 6px 0; }
+.d97-btn {
+    min-height: 44px;
+    border: 1px solid rgba(255,255,255,.45);
+    background: #163b61;
+    color: #fff;
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    margin: 4px 0 4px 8px;
+}
+.d97-btn.primary { background: #26834a; border-color: #26834a; }
+.d97-btn:disabled { opacity: .5; cursor: default; }
+.d97-msg { min-height: 18px; font-size: 14px; font-weight: bold; color: #ffd2d2; padding-top: 4px; }
+.d97-msg.good { color: #b8f5c8; }
+.d97-guide {
+    max-width: 1100px;
+    margin: 12px auto 0;
+    padding: 0 12px;
+    font: 14px/1.4 Arial, sans-serif;
+    color: #333;
+}
+.d97-guide .d97-key { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; border: 1px solid #777; margin: 0 4px 0 10px; }
+.d97-key.patron { background: #fff6cc; }
+.d97-key.staff { background: #e3f0fb; }
+.d97-page {
+    max-width: 1100px;
+    min-width: 720px;
+    margin: 10px auto 30px;
+    background: #fff;
+    padding: 22px 22px 16px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.18);
+}
+
+/* ---------- The form itself (screen + print) ---------- */
+.f1297 { font-family: Arial, Helvetica, sans-serif; color: #000; background: #fff; width: 100%; }
+.f1297 table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.f1297 td, .f1297 th { border: 1px solid #000; vertical-align: top; padding: 2px 4px; }
+.f1297 .lbl {
+    display: block;
+    font-size: 10px;
+    line-height: 1.15;
+    text-transform: uppercase;
+    font-weight: normal;
+    text-align: left;
+    white-space: nowrap;
+}
+.f1297 .lbl i { text-transform: none; font-style: italic; }
+.f1297-ack { text-align: center; font-size: 13px; padding: 7px 6px !important; vertical-align: middle !important; }
+.f1297-r1 td { height: 62px; }
+.f1297-r2 td { height: 50px; }
+.f1297-sigcell { display: flex; height: 100%; min-height: 56px; }
+.f1297-sigcell .lbl { padding-right: 8px; }
+.f1297-sigbox {
+    flex: 1;
+    -webkit-flex: 1;
+    border: 1px solid #000;
+    margin: 2px 2px 2px 0;
+    min-height: 50px;
+    position: relative;
+    overflow: hidden;
+    background: #fff;
+}
+.f1297-sigbox img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; }
+.f1297-sigbox .d97-tap {
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    display: flex; align-items: center; justify-content: center;
+    color: #6b5800; font-size: 14px; font-weight: bold;
+}
+.f1297 .val { display: block; font-size: 14px; padding-top: 4px; min-height: 18px; word-wrap: break-word; }
+.f1297 input.fld, .f1297 select.fld {
+    display: block;
+    width: 100%;
+    border: 0;
+    border-bottom: 1px dashed #999;
+    background: transparent;
+    font: 15px Arial, Helvetica, sans-serif;
+    padding: 5px 2px;
+    margin-top: 2px;
+    border-radius: 0;
+    -webkit-appearance: none;
+    color: #000;
+    min-height: 32px;
+}
+.f1297 select.fld { -webkit-appearance: menulist; }
+.f1297 input.fld:focus, .f1297 select.fld:focus { outline: 2px solid #2a6f9b; }
+.f1297 .patron-fill { background: #fff6cc; }
+.f1297 .staff-fill { background: #e3f0fb; }
+.f1297-items th {
+    font-size: 10px;
+    font-weight: normal;
+    text-transform: uppercase;
+    text-align: center;
+    vertical-align: middle;
+    height: 24px;
+    padding: 2px;
+}
+.f1297-items td { height: 30px; font-size: 14px; vertical-align: middle; padding: 1px 4px; }
+.f1297-items td.c { text-align: center; }
+.f1297-items input.fld { margin: 0; border-bottom: 0; min-height: 28px; padding: 3px 2px; }
+.f1297-items input.fld.c { text-align: center; }
+.f1297-foot { display: flex; align-items: flex-start; justify-content: space-between; padding-top: 3px; font-size: 10px; line-height: 1.25; }
+.f1297-foot .l { width: 33%; }
+.f1297-foot .m { width: 34%; text-align: center; font-size: 8px; padding-top: 2px; }
+.f1297-foot .r { width: 33%; text-align: right; font-weight: bold; font-size: 12px; }
+.f1297-foot b { font-size: 11px; }
+
+/* ---------- Signature pad ---------- */
+#daf1297Pad {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    z-index: 6000;
+    background: rgba(0,0,0,.6);
+    display: none;
+    font-family: Arial, sans-serif;
+}
+#daf1297Pad.open { display: block; }
+.d97-pad-box {
+    background: #fff;
+    border-radius: 12px;
+    width: 92%;
+    max-width: 760px;
+    margin: 60px auto 0;
+    padding: 16px;
+}
+.d97-pad-box h3 { margin: 0 0 4px; font-size: 18px; }
+.d97-pad-box p { margin: 0 0 10px; color: #555; font-size: 14px; }
+.d97-pad-wrap { border: 2px solid #333; background: #fff; position: relative; touch-action: none; -ms-touch-action: none; }
+.d97-pad-wrap canvas { display: block; width: 100%; touch-action: none; -ms-touch-action: none; cursor: crosshair; }
+.d97-pad-line { position: absolute; left: 6%; right: 6%; bottom: 22%; border-bottom: 1px solid #bbb; pointer-events: none; }
+.d97-pad-actions { text-align: right; padding-top: 10px; }
+.d97-pad-actions button { min-height: 44px; border-radius: 8px; padding: 10px 16px; font-size: 16px; font-weight: bold; margin-left: 8px; border: 1px solid #aaa; background: #fff; cursor: pointer; }
+.d97-pad-actions button.primary { background: #26834a; border-color: #26834a; color: #fff; }
+
+.d97-view-btn { background: #fff; }
+
+/* ---------- Print: the saved form only, one landscape letter page ---------- */
+@page { size: letter landscape; margin: 0.4in; }
+@media print {
+    body.daf1297-printing { background: #fff !important; padding: 0 !important; margin: 0 !important; }
+    body.daf1297-printing > * { display: none !important; }
+    body.daf1297-printing > #daf1297Overlay { display: block !important; position: static !important; overflow: visible !important; background: #fff !important; }
+    body.daf1297-printing .d97-toolbar,
+    body.daf1297-printing .d97-guide { display: none !important; }
+    body.daf1297-printing .d97-page { box-shadow: none; padding: 0; margin: 0; max-width: none; min-width: 0; width: 10.2in; }
+    .f1297 { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .f1297 .patron-fill, .f1297 .staff-fill { background: #fff !important; }
+    .f1297 .lbl { font-size: 7.5pt; }
+    .f1297-ack { font-size: 9.5pt; padding: 0.06in !important; }
+    .f1297-r1 td { height: 0.7in; }
+    .f1297-r2 td { height: 0.5in; }
+    .f1297-sigcell { min-height: 0.64in; }
+    .f1297-sigbox { min-height: 0.58in; }
+    .f1297 .val { font-size: 10.5pt; }
+    .f1297-items th { font-size: 7.5pt; height: 0.24in; }
+    .f1297-items td { height: 0.48in; font-size: 10.5pt; }
+    .f1297-foot { font-size: 7.5pt; }
+    .f1297-foot b { font-size: 8.5pt; }
+    .f1297-foot .m { font-size: 6.5pt; }
+    .f1297-foot .r { font-size: 9pt; }
+    .f1297 td, .f1297 th { border-color: #000 !important; }
+}

@@ -951,6 +951,23 @@ Unit
 
 <div class="form-group">
 
+<label for="itemStockNumber">
+Stock Number (optional)
+</label>
+
+<input
+type="text"
+id="itemStockNumber"
+maxlength="24"
+autocomplete="off"
+placeholder="Example: 7830-01-123-4567">
+
+</div>
+
+
+
+<div class="form-group">
+
 <label>
 Minimum Stock Level
 </label>
@@ -1764,6 +1781,12 @@ sortedInventory.forEach(
                 .toLowerCase()
                 .includes(search)
 
+                &&
+
+                !String(item.stockNumber || "")
+                .toLowerCase()
+                .includes(search)
+
             ) {
 
                 return;
@@ -1804,6 +1827,12 @@ sortedInventory.forEach(
                     <div class="category-label">
                         ${escapeHtml(item.category)}
                     </div>
+
+                    ${
+                        item.stockNumber
+                        ? '<div class="category-label stock-number-label">Stock No. ' + escapeHtml(item.stockNumber) + '</div>'
+                        : ""
+                    }
 
                 </div>
 
@@ -2133,6 +2162,13 @@ function openAddForm() {
 
     document
     .getElementById(
+        "itemStockNumber"
+    )
+    .value = "";
+
+
+    document
+    .getElementById(
         "itemUnit"
     )
     .value =
@@ -2257,6 +2293,14 @@ function openEditForm(id) {
 
     document
     .getElementById(
+        "itemStockNumber"
+    )
+    .value =
+    item.stockNumber || "";
+
+
+    document
+    .getElementById(
         "itemModal"
     )
     .style.display =
@@ -2353,6 +2397,29 @@ function saveItem() {
     );
 
 
+    var stockNumber =
+    String(
+        document
+        .getElementById(
+            "itemStockNumber"
+        )
+        .value || ""
+    )
+    .replace(/\s+/g, " ")
+    .replace(/^\s+|\s+$/g, "");
+
+
+    if (/[<>]/.test(stockNumber)) {
+
+        alert(
+            "Stock number cannot contain < or >."
+        );
+
+        return;
+
+    }
+
+
     if (!name) {
 
         alert(
@@ -2391,7 +2458,10 @@ function saveItem() {
             unit,
 
             minimum:
-            minimum
+            minimum,
+
+            stockNumber:
+            stockNumber
 
         };
 
@@ -2450,6 +2520,9 @@ function saveItem() {
 
         item.minimum =
         minimum;
+
+        item.stockNumber =
+        stockNumber;
 
 
         pendingActions.push({
@@ -2596,7 +2669,10 @@ action
             action.item.unit,
 
             minimum:
-            action.item.minimum
+            action.item.minimum,
+
+            stockNumber:
+            action.item.stockNumber
 
         };
 
@@ -2656,7 +2732,10 @@ action
             action.item.unit,
 
             minimum:
-            action.item.minimum
+            action.item.minimum,
+
+            stockNumber:
+            action.item.stockNumber
 
         };
 
